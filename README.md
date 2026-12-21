@@ -14,3 +14,5 @@
 本仓库只发布源代码、源码所需界面资源、配置与许可文件。编译器、Qt、第三方预编译依赖、求解器、运行目录、压缩包和课程报告均需另行准备。部分上游组件原本只提供接口头文件和预编译库，仓库保留可取得的头文件。请勿运行旧版子模块初始化命令。
 
 原项目介绍见 [README.upstream.md](README.upstream.md)。请保留 [FastCAE 的 BSD 3-Clause 许可](License.txt) 及各组件随附的版权声明、许可文件与 NOTICE。
+
+Windows 构建准备、兼容修改及横梁试算脚本见 [FastCAE-Windows](FastCAE-Windows/README.md)。
