@@ -224,12 +224,27 @@
     </property>
     <addaction name="actionComponentCreate"/>
    </widget>
+
    <widget class="QMenu" name="menuAI">
     <property name="title">
      <string>AI</string>
     </property>
     <addaction name="actionAIAgent"/>
-   </widget>
+    </widget>
+    
+    <!-- 在顶部菜单栏，新加一个具体场景功能模块，横梁设计 -->
+    <widget class="QMenu" name="menuBeamDesign">
+    <property name="title">
+        <string>横梁设计</string>
+    </property>
+    <addaction name="actionBeamParameter"/>
+    <addaction name="actionBeamLoad"/>
+    <addaction name="actionBeamCalculate"/>
+    <addaction name="actionBeamRecommend"/>
+    <addaction name="actionBeamExport"/>
+    </widget>
+
+   
    <addaction name="menuFile"/>
    <addaction name="menuCreate"/>
    <addaction name="menuEdit"/>
@@ -239,6 +254,7 @@
    <addaction name="menuOptions"/>
    <addaction name="menuHelp"/>
    <addaction name="menuAI"/>
+   <addaction name="menuBeamDesign"/>
   </widget>
   <widget class="QToolBar" name="toolBarFile">
    <property name="windowTitle">
@@ -1443,6 +1459,38 @@
     <string>Show/Hide Agent</string>
    </property>
   </action>
+
+    <!-- 横梁设计的五个功能模块，分别为参数设置、载荷设置、开始计算、横梁尺寸推荐、导出分析报告 -->
+    <action name="actionBeamParameter">
+   <property name="text">
+    <string>参数设置</string>
+   </property>
+  </action>
+
+  <action name="actionBeamLoad">
+   <property name="text">
+    <string>载荷设置</string>
+   </property>
+  </action>
+
+  <action name="actionBeamCalculate">
+   <property name="text">
+    <string>开始计算</string>
+   </property>
+  </action>
+
+  <action name="actionBeamRecommend">
+   <property name="text">
+    <string>横梁尺寸推荐</string>
+   </property>
+  </action>
+
+  <action name="actionBeamExport">
+   <property name="text">
+    <string>导出分析报告</string>
+   </property>
+  </action>
+
  </widget>
  <resources>
   <include location="../Resource/resources.qrc"/>
