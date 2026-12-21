@@ -1,0 +1,992 @@
+[
+  {
+    "path": "FITK_Apps/APPCFDPost",
+    "url": "https://atomgit.com/fastcaecodebase/APPCFDPost.git",
+    "revision": "a72483796436169fca14f40b5f32b2085fdb22c9",
+    "requested": "a72483796436169fca14f40b5f32b2085fdb22c9"
+  },
+  {
+    "path": "FITK_Apps/APPCFDPost/FITK_Component/FITKPlotWindow",
+    "url": "https://atomgit.com/fastcaecodebase/FITKPlotWindow.git",
+    "revision": "28549fa150b7e62d9dd80c2ee4bf24d93c045c45",
+    "requested": "28549fa150b7e62d9dd80c2ee4bf24d93c045c45"
+  },
+  {
+    "path": "FITK_Apps/APPCFDPost/FITK_Component/FITKRenderWindowVTK",
+    "url": "https://atomgit.com/fastcaecodebase/FITKRenderWindowVTK.git",
+    "revision": "ba918ca2db0156c1b4ee9c1c0eb2f6809c599e92",
+    "requested": "ba918ca2db0156c1b4ee9c1c0eb2f6809c599e92"
+  },
+  {
+    "path": "FITK_Apps/APPCFDPost/FITK_Component/FITKWidget",
+    "url": "https://atomgit.com/fastcaecodebase/FITKWidget.git",
+    "revision": "677ee66a17c440fff63f41877c227b979880c553",
+    "requested": "677ee66a17c440fff63f41877c227b979880c553"
+  },
+  {
+    "path": "FITK_Apps/APPCFDPost/FITK_Interface/FITKInterfaceCFDPost",
+    "url": "https://atomgit.com/fastcaecodebase/FITKInterfaceCFDPost.git",
+    "revision": "3cf01b35a5e667bec8acfbff58ff5fa10c5d3bfb",
+    "requested": "3cf01b35a5e667bec8acfbff58ff5fa10c5d3bfb"
+  },
+  {
+    "path": "FITK_Apps/APPCFDPost/FITK_Interface/FITKVTKAlgorithm",
+    "url": "https://atomgit.com/fastcaecodebase/FITKVTKAlgorithm.git",
+    "revision": "458668b8372b6e7730c6620e94e8e536504511ea",
+    "requested": "458668b8372b6e7730c6620e94e8e536504511ea"
+  },
+  {
+    "path": "FITK_Apps/APPCFDPost/FITK_Kernel/FITKAppFramework",
+    "url": "https://atomgit.com/fastcaecodebase/FITKAppFramework.git",
+    "revision": "b3d57f8a78075912f36a69e1b802814fe5fd061c",
+    "requested": "b3d57f8a78075912f36a69e1b802814fe5fd061c"
+  },
+  {
+    "path": "FITK_Apps/APPCFDPost/FITK_Kernel/FITKCore",
+    "url": "https://atomgit.com/fastcaecodebase/FITKCore.git",
+    "revision": "b8c32f87a7471fef749bea09e2c1b8eccd57aedc",
+    "requested": "b8c32f87a7471fef749bea09e2c1b8eccd57aedc"
+  },
+  {
+    "path": "FITK_Apps/APPCFDPost/FITK_Kernel/FITKEasyParam",
+    "url": "https://atomgit.com/fastcaecodebase/FITKEasyParam.git",
+    "revision": "ec6dec1c204dc315dff1495de79e48a4c6fb31cb",
+    "requested": "ec6dec1c204dc315dff1495de79e48a4c6fb31cb"
+  },
+  {
+    "path": "FITK_Apps/APPCFDPost/Tools",
+    "url": "https://atomgit.com/fastcaecodebase/Tools.git",
+    "revision": "4ab70abcc48b8e990891224e027748f8100fe693",
+    "requested": "4ab70abcc48b8e990891224e027748f8100fe693"
+  },
+  {
+    "path": "FITK_Apps/APPFlow",
+    "url": "https://atomgit.com/fastcaecodebase/APPFlow.git",
+    "revision": "b33a64dff72b60f57eb73041eaec9bd59a2390fd",
+    "requested": "b33a64dff72b60f57eb73041eaec9bd59a2390fd"
+  },
+  {
+    "path": "FITK_Apps/APPFlow/FITK_Component/FITKCompMessageWidget",
+    "url": "https://atomgit.com/fastcaecodebase/FITKCompMessageWidget.git",
+    "revision": "a23c50a48907e845506bfd4b88573f10e6626c24",
+    "requested": "a23c50a48907e845506bfd4b88573f10e6626c24"
+  },
+  {
+    "path": "FITK_Apps/APPFlow/FITK_Component/FITKFlowOFIOHDF5",
+    "url": "https://atomgit.com/fastcaecodebase/FITKFlowOFIOHDF5.git",
+    "revision": "14c2342e41112b4fbe01e5395979eef447da26af",
+    "requested": "14c2342e41112b4fbe01e5395979eef447da26af"
+  },
+  {
+    "path": "FITK_Apps/APPFlow/FITK_Component/FITKFluidVTKGraphAdaptor",
+    "url": "https://atomgit.com/fastcaecodebase/FITKFluidVTKGraphAdaptor.git",
+    "revision": "cfb9db94c0f3d6d09fa4304a09042af29c187348",
+    "requested": "cfb9db94c0f3d6d09fa4304a09042af29c187348"
+  },
+  {
+    "path": "FITK_Apps/APPFlow/FITK_Component/FITKGeoCompOCC",
+    "url": "https://atomgit.com/fastcaecodebase/FITKGeoCompOCC.git",
+    "revision": "3191338a95bc66c6b2a3a5fe63cbb111d74390c0",
+    "requested": "3191338a95bc66c6b2a3a5fe63cbb111d74390c0"
+  },
+  {
+    "path": "FITK_Apps/APPFlow/FITK_Component/FITKGeoOCCIOHDF5",
+    "url": "https://atomgit.com/fastcaecodebase/FITKGeoOCCIOHDF5.git",
+    "revision": "68d67780071bf32e0469319fe998b65260679c50",
+    "requested": "68d67780071bf32e0469319fe998b65260679c50"
+  },
+  {
+    "path": "FITK_Apps/APPFlow/FITK_Component/FITKMeshGenOF",
+    "url": "https://atomgit.com/fastcaecodebase/FITKMeshGenOF.git",
+    "revision": "12819ebe4581ed48438e500d480afd46db42e496",
+    "requested": "12819ebe4581ed48438e500d480afd46db42e496"
+  },
+  {
+    "path": "FITK_Apps/APPFlow/FITK_Component/FITKOFDictWriter",
+    "url": "https://atomgit.com/fastcaecodebase/FITKOFDictWriter.git",
+    "revision": "be2c9f6ece222d504b22390a7534fa0bd7ba3e09",
+    "requested": "be2c9f6ece222d504b22390a7534fa0bd7ba3e09"
+  },
+  {
+    "path": "FITK_Apps/APPFlow/FITK_Component/FITKOFDriver",
+    "url": "https://atomgit.com/fastcaecodebase/FITKOFDriver.git",
+    "revision": "ece514c5b7d62e38c0122d979b4fcd113d6009bd",
+    "requested": "ece514c5b7d62e38c0122d979b4fcd113d6009bd"
+  },
+  {
+    "path": "FITK_Apps/APPFlow/FITK_Component/FITKOFMeshIO",
+    "url": "https://atomgit.com/fastcaecodebase/FITKOFMeshIO.git",
+    "revision": "0e574e91d7e480a427a44fe48479b8a811139fa3",
+    "requested": "0e574e91d7e480a427a44fe48479b8a811139fa3"
+  },
+  {
+    "path": "FITK_Apps/APPFlow/FITK_Component/FITKRenderWindowVTK",
+    "url": "https://atomgit.com/fastcaecodebase/FITKRenderWindowVTK.git",
+    "revision": "ba918ca2db0156c1b4ee9c1c0eb2f6809c599e92",
+    "requested": "ba918ca2db0156c1b4ee9c1c0eb2f6809c599e92"
+  },
+  {
+    "path": "FITK_Apps/APPFlow/FITK_Component/FITKWidget",
+    "url": "https://atomgit.com/fastcaecodebase/FITKWidget.git",
+    "revision": "677ee66a17c440fff63f41877c227b979880c553",
+    "requested": "677ee66a17c440fff63f41877c227b979880c553"
+  },
+  {
+    "path": "FITK_Apps/APPFlow/FITK_Interface/FITKInterfaceFlowOF",
+    "url": "https://atomgit.com/fastcaecodebase/FITKInterfaceFlowOF.git",
+    "revision": "c683526761496f3e216e8bc853f772e3bef00bf9",
+    "requested": "c683526761496f3e216e8bc853f772e3bef00bf9"
+  },
+  {
+    "path": "FITK_Apps/APPFlow/FITK_Interface/FITKInterfaceGeoIOHDF5",
+    "url": "https://atomgit.com/fastcaecodebase/FITKInterfaceGeoIOHDF5.git",
+    "revision": "0207d8f08d61774ca85137cfde16002149b0fe3e",
+    "requested": "0207d8f08d61774ca85137cfde16002149b0fe3e"
+  },
+  {
+    "path": "FITK_Apps/APPFlow/FITK_Interface/FITKInterfaceGeometry",
+    "url": "https://atomgit.com/fastcaecodebase/FITKInterfaceGeometry.git",
+    "revision": "12eadc6ca81c39d73bbfca61c100a1174f53d825",
+    "requested": "12eadc6ca81c39d73bbfca61c100a1174f53d825"
+  },
+  {
+    "path": "FITK_Apps/APPFlow/FITK_Interface/FITKInterfaceIO",
+    "url": "https://atomgit.com/fastcaecodebase/FITKInterfaceIO.git",
+    "revision": "3477eef8eb4a87ad69b6271d78092541b23c3d87",
+    "requested": "3477eef8eb4a87ad69b6271d78092541b23c3d87"
+  },
+  {
+    "path": "FITK_Apps/APPFlow/FITK_Interface/FITKInterfaceIOHDF5",
+    "url": "https://atomgit.com/fastcaecodebase/FITKInterfaceIOHDF5.git",
+    "revision": "abf7561ad514b0fc6270a23c07171c7ba01038d1",
+    "requested": "abf7561ad514b0fc6270a23c07171c7ba01038d1"
+  },
+  {
+    "path": "FITK_Apps/APPFlow/FITK_Interface/FITKInterfaceMesh",
+    "url": "https://atomgit.com/fastcaecodebase/FITKInterfaceMesh.git",
+    "revision": "96956b73899102b98013bf3ad8068836abf26766",
+    "requested": "96956b73899102b98013bf3ad8068836abf26766"
+  },
+  {
+    "path": "FITK_Apps/APPFlow/FITK_Interface/FITKInterfaceMeshGen",
+    "url": "https://atomgit.com/fastcaecodebase/FITKInterfaceMeshGen.git",
+    "revision": "bdeddb958509e941b6c2524e4165a693f8a98761",
+    "requested": "bdeddb958509e941b6c2524e4165a693f8a98761"
+  },
+  {
+    "path": "FITK_Apps/APPFlow/FITK_Interface/FITKInterfaceModel",
+    "url": "https://atomgit.com/fastcaecodebase/FITKInterfaceModel.git",
+    "revision": "7df25e8b8a742e652c6a04f2b3900a8238705a91",
+    "requested": "7df25e8b8a742e652c6a04f2b3900a8238705a91"
+  },
+  {
+    "path": "FITK_Apps/APPFlow/FITK_Interface/FITKInterfacePhysics",
+    "url": "https://atomgit.com/fastcaecodebase/FITKInterfacePhysics.git",
+    "revision": "e0cbd9b0a802576c227bb5d7ac74c909240c0e14",
+    "requested": "e0cbd9b0a802576c227bb5d7ac74c909240c0e14"
+  },
+  {
+    "path": "FITK_Apps/APPFlow/FITK_Interface/FITKVTKAlgorithm",
+    "url": "https://atomgit.com/fastcaecodebase/FITKVTKAlgorithm.git",
+    "revision": "458668b8372b6e7730c6620e94e8e536504511ea",
+    "requested": "458668b8372b6e7730c6620e94e8e536504511ea"
+  },
+  {
+    "path": "FITK_Apps/APPFlow/FITK_Kernel/FITKAdaptor",
+    "url": "https://atomgit.com/fastcaecodebase/FITKAdaptor.git",
+    "revision": "eed713df4b41ca78dff3cc9d830155fd51b3bdd4",
+    "requested": "eed713df4b41ca78dff3cc9d830155fd51b3bdd4"
+  },
+  {
+    "path": "FITK_Apps/APPFlow/FITK_Kernel/FITKAppFramework",
+    "url": "https://atomgit.com/fastcaecodebase/FITKAppFramework.git",
+    "revision": "b3d57f8a78075912f36a69e1b802814fe5fd061c",
+    "requested": "b3d57f8a78075912f36a69e1b802814fe5fd061c"
+  },
+  {
+    "path": "FITK_Apps/APPFlow/FITK_Kernel/FITKCore",
+    "url": "https://atomgit.com/fastcaecodebase/FITKCore.git",
+    "revision": "b8c32f87a7471fef749bea09e2c1b8eccd57aedc",
+    "requested": "b8c32f87a7471fef749bea09e2c1b8eccd57aedc"
+  },
+  {
+    "path": "FITK_Apps/APPFlow/FITK_Kernel/FITKEasyParam",
+    "url": "https://atomgit.com/fastcaecodebase/FITKEasyParam.git",
+    "revision": "ec6dec1c204dc315dff1495de79e48a4c6fb31cb",
+    "requested": "ec6dec1c204dc315dff1495de79e48a4c6fb31cb"
+  },
+  {
+    "path": "FITK_Apps/APPFlow/FITK_Kernel/FITKPython",
+    "url": "https://atomgit.com/fastcaecodebase/FITKPython.git",
+    "revision": "90726f6656d16f189885e981deece342d12ca179",
+    "requested": "90726f6656d16f189885e981deece342d12ca179"
+  },
+  {
+    "path": "FITK_Apps/APPFlow/Tools",
+    "url": "https://atomgit.com/fastcaecodebase/Tools.git",
+    "revision": "0f315e7eb8d2db8ef7828362bac23845293ba379",
+    "requested": "be846f84253fa0d509dc18b2f68f0acecc9f241b"
+  },
+  {
+    "path": "FITK_Apps/APPGeomOCC",
+    "url": "https://atomgit.com/fastcaecodebase/APPCADOCC.git",
+    "revision": "b30cc565b076275390801ffe0f437750953aa1ff",
+    "requested": "b30cc565b076275390801ffe0f437750953aa1ff"
+  },
+  {
+    "path": "FITK_Apps/APPGeomOCC/FITK_Component/FITKCompMessageWidget",
+    "url": "https://atomgit.com/fastcaecodebase/FITKCompMessageWidget.git",
+    "revision": "a23c50a48907e845506bfd4b88573f10e6626c24",
+    "requested": "a23c50a48907e845506bfd4b88573f10e6626c24"
+  },
+  {
+    "path": "FITK_Apps/APPGeomOCC/FITK_Component/FITKGeoCompOCC",
+    "url": "https://atomgit.com/fastcaecodebase/FITKGeoCompOCC.git",
+    "revision": "3191338a95bc66c6b2a3a5fe63cbb111d74390c0",
+    "requested": "3191338a95bc66c6b2a3a5fe63cbb111d74390c0"
+  },
+  {
+    "path": "FITK_Apps/APPGeomOCC/FITK_Component/FITKGeoOCCIOHDF5",
+    "url": "https://atomgit.com/fastcaecodebase/FITKGeoOCCIOHDF5.git",
+    "revision": "68d67780071bf32e0469319fe998b65260679c50",
+    "requested": "68d67780071bf32e0469319fe998b65260679c50"
+  },
+  {
+    "path": "FITK_Apps/APPGeomOCC/FITK_Component/FITKOCCGraphAdaptor",
+    "url": "https://atomgit.com/fastcaecodebase/FITKOCCGraphAdaptor.git",
+    "revision": "e310d17d6a137e8b60c25311edd5028a43347695",
+    "requested": "e310d17d6a137e8b60c25311edd5028a43347695"
+  },
+  {
+    "path": "FITK_Apps/APPGeomOCC/FITK_Component/FITKRenderWindowOCC",
+    "url": "https://atomgit.com/fastcaecodebase/FITKRenderWindowOCC.git",
+    "revision": "390be7060e38a2a0346b18389efe0604e96dcb9e",
+    "requested": "390be7060e38a2a0346b18389efe0604e96dcb9e"
+  },
+  {
+    "path": "FITK_Apps/APPGeomOCC/FITK_Component/FITKWidget",
+    "url": "https://atomgit.com/fastcaecodebase/FITKWidget.git",
+    "revision": "677ee66a17c440fff63f41877c227b979880c553",
+    "requested": "677ee66a17c440fff63f41877c227b979880c553"
+  },
+  {
+    "path": "FITK_Apps/APPGeomOCC/FITK_Interface/FITKInterfaceGeoIOHDF5",
+    "url": "https://atomgit.com/fastcaecodebase/FITKInterfaceGeoIOHDF5.git",
+    "revision": "0207d8f08d61774ca85137cfde16002149b0fe3e",
+    "requested": "0207d8f08d61774ca85137cfde16002149b0fe3e"
+  },
+  {
+    "path": "FITK_Apps/APPGeomOCC/FITK_Interface/FITKInterfaceGeometry",
+    "url": "https://atomgit.com/fastcaecodebase/FITKInterfaceGeometry.git",
+    "revision": "12eadc6ca81c39d73bbfca61c100a1174f53d825",
+    "requested": "12eadc6ca81c39d73bbfca61c100a1174f53d825"
+  },
+  {
+    "path": "FITK_Apps/APPGeomOCC/FITK_Interface/FITKInterfaceIO",
+    "url": "https://atomgit.com/fastcaecodebase/FITKInterfaceIO.git",
+    "revision": "3477eef8eb4a87ad69b6271d78092541b23c3d87",
+    "requested": "3477eef8eb4a87ad69b6271d78092541b23c3d87"
+  },
+  {
+    "path": "FITK_Apps/APPGeomOCC/FITK_Interface/FITKInterfaceModel",
+    "url": "https://atomgit.com/fastcaecodebase/FITKInterfaceModel.git",
+    "revision": "7df25e8b8a742e652c6a04f2b3900a8238705a91",
+    "requested": "7df25e8b8a742e652c6a04f2b3900a8238705a91"
+  },
+  {
+    "path": "FITK_Apps/APPGeomOCC/FITK_Interface/FITKInterfacePhysics",
+    "url": "https://atomgit.com/fastcaecodebase/FITKInterfacePhysics.git",
+    "revision": "e0cbd9b0a802576c227bb5d7ac74c909240c0e14",
+    "requested": "e0cbd9b0a802576c227bb5d7ac74c909240c0e14"
+  },
+  {
+    "path": "FITK_Apps/APPGeomOCC/FITK_Kernel/FITKAdaptor",
+    "url": "https://atomgit.com/fastcaecodebase/FITKAdaptor.git",
+    "revision": "eed713df4b41ca78dff3cc9d830155fd51b3bdd4",
+    "requested": "eed713df4b41ca78dff3cc9d830155fd51b3bdd4"
+  },
+  {
+    "path": "FITK_Apps/APPGeomOCC/FITK_Kernel/FITKAppFramework",
+    "url": "https://atomgit.com/fastcaecodebase/FITKAppFramework.git",
+    "revision": "b3d57f8a78075912f36a69e1b802814fe5fd061c",
+    "requested": "b3d57f8a78075912f36a69e1b802814fe5fd061c"
+  },
+  {
+    "path": "FITK_Apps/APPGeomOCC/FITK_Kernel/FITKCore",
+    "url": "https://atomgit.com/fastcaecodebase/FITKCore.git",
+    "revision": "b8c32f87a7471fef749bea09e2c1b8eccd57aedc",
+    "requested": "b8c32f87a7471fef749bea09e2c1b8eccd57aedc"
+  },
+  {
+    "path": "FITK_Apps/APPGeomOCC/FITK_Kernel/FITKEasyParam",
+    "url": "https://atomgit.com/fastcaecodebase/FITKEasyParam.git",
+    "revision": "ec6dec1c204dc315dff1495de79e48a4c6fb31cb",
+    "requested": "ec6dec1c204dc315dff1495de79e48a4c6fb31cb"
+  },
+  {
+    "path": "FITK_Apps/APPGeomOCC/FITK_Kernel/FITKPython",
+    "url": "https://atomgit.com/fastcaecodebase/FITKPython.git",
+    "revision": "90726f6656d16f189885e981deece342d12ca179",
+    "requested": "90726f6656d16f189885e981deece342d12ca179"
+  },
+  {
+    "path": "FITK_Apps/APPGeomOCC/Tools",
+    "url": "https://atomgit.com/fastcaecodebase/Tools.git",
+    "revision": "0f315e7eb8d2db8ef7828362bac23845293ba379",
+    "requested": "be846f84253fa0d509dc18b2f68f0acecc9f241b"
+  },
+  {
+    "path": "FITK_Apps/APPRadioss",
+    "url": "https://gitcode.com/fastcaecodebase/APPRadioss.git",
+    "revision": "4f8861259eecdd82e99c7c1aef6e49220c3a51e9",
+    "requested": "4f8861259eecdd82e99c7c1aef6e49220c3a51e9"
+  },
+  {
+    "path": "FITK_Apps/APPRadioss/FITK_Component/FITKAIAssistant",
+    "url": "https://atomgit.com/fastcaecodebase/FITKAIAssistant.git",
+    "revision": "7d88c840714c783716ebe787573fc01f2ecb9566",
+    "requested": "7d88c840714c783716ebe787573fc01f2ecb9566"
+  },
+  {
+    "path": "FITK_Apps/APPRadioss/FITK_Component/FITKAbaqusData",
+    "url": "https://atomgit.com/fastcaecodebase/FITKAbaqusData.git",
+    "revision": "460a2dc9e027b78e2aeaa775621097d57d7af11e",
+    "requested": "460a2dc9e027b78e2aeaa775621097d57d7af11e"
+  },
+  {
+    "path": "FITK_Apps/APPRadioss/FITK_Component/FITKAbaqusIOINP",
+    "url": "https://atomgit.com/fastcaecodebase/FITKAbaqusIOINP.git",
+    "revision": "dcd18a6f4dc2e2dbca615c68b9e1d22d628d6e4c",
+    "requested": "dcd18a6f4dc2e2dbca615c68b9e1d22d628d6e4c"
+  },
+  {
+    "path": "FITK_Apps/APPRadioss/FITK_Component/FITKAbaqusRadiossDataMapper",
+    "url": "https://atomgit.com/fastcaecodebase/FITKAbaqusRadiossDataMapper.git",
+    "revision": "ef87e305f31256277ccf3feb049fb0333f655ec0",
+    "requested": "ef87e305f31256277ccf3feb049fb0333f655ec0"
+  },
+  {
+    "path": "FITK_Apps/APPRadioss/FITK_Component/FITKCompMessageWidget",
+    "url": "https://atomgit.com/fastcaecodebase/FITKCompMessageWidget.git",
+    "revision": "1e7b2a417be798201956b5c833765099f52b4323",
+    "requested": "1e7b2a417be798201956b5c833765099f52b4323"
+  },
+  {
+    "path": "FITK_Apps/APPRadioss/FITK_Component/FITKGeoCompOCC",
+    "url": "https://atomgit.com/fastcaecodebase/FITKGeoCompOCC.git",
+    "revision": "00aa82e3c63c7da1fdbec51adce6e1c2d11a0838",
+    "requested": "00aa82e3c63c7da1fdbec51adce6e1c2d11a0838"
+  },
+  {
+    "path": "FITK_Apps/APPRadioss/FITK_Component/FITKGeoOCCIOHDF5",
+    "url": "https://atomgit.com/fastcaecodebase/FITKGeoOCCIOHDF5.git",
+    "revision": "dfa10f67868dd1d47f31385e2b6003b962e5609a",
+    "requested": "dfa10f67868dd1d47f31385e2b6003b962e5609a"
+  },
+  {
+    "path": "FITK_Apps/APPRadioss/FITK_Component/FITKGmshExeDriver",
+    "url": "https://atomgit.com/fastcaecodebase/FITKGmshExeDriver.git",
+    "revision": "e21e6e63846c90b5f4be4379d6e76c7907b582ca",
+    "requested": "e21e6e63846c90b5f4be4379d6e76c7907b582ca"
+  },
+  {
+    "path": "FITK_Apps/APPRadioss/FITK_Component/FITKGmshMshIO",
+    "url": "https://atomgit.com/fastcaecodebase/FITKGmshMshIO.git",
+    "revision": "a0842ed0161d069a6a2d30d40fd69aaaabddc15c",
+    "requested": "a0842ed0161d069a6a2d30d40fd69aaaabddc15c"
+  },
+  {
+    "path": "FITK_Apps/APPRadioss/FITK_Component/FITKHttpPythonDriver",
+    "url": "https://atomgit.com/fastcaecodebase/FITKHttpPythonDriver.git",
+    "revision": "b5a6a919606da3cae194f2a77f9b95e2854c91cf",
+    "requested": "b5a6a919606da3cae194f2a77f9b95e2854c91cf"
+  },
+  {
+    "path": "FITK_Apps/APPRadioss/FITK_Component/FITKMeshIO",
+    "url": "https://atomgit.com/fastcaecodebase/FITKMeshIO.git",
+    "revision": "0fc8c7258af4240c266e443aac4a496630be3886",
+    "requested": "0fc8c7258af4240c266e443aac4a496630be3886"
+  },
+  {
+    "path": "FITK_Apps/APPRadioss/FITK_Component/FITKNastranBDFIO",
+    "url": "https://atomgit.com/fastcaecodebase/FITKNastranBDFIO.git",
+    "revision": "70016646be86c73cb22afccb012ac5b14991f418",
+    "requested": "70016646be86c73cb22afccb012ac5b14991f418"
+  },
+  {
+    "path": "FITK_Apps/APPRadioss/FITK_Component/FITKPlotWindow",
+    "url": "https://atomgit.com/fastcaecodebase/FITKPlotWindow.git",
+    "revision": "6679b8c917e946661765601660ea21124383a62d",
+    "requested": "6679b8c917e946661765601660ea21124383a62d"
+  },
+  {
+    "path": "FITK_Apps/APPRadioss/FITK_Component/FITKRadiossData",
+    "url": "https://atomgit.com/fastcaecodebase/FITKRadiossData.git",
+    "revision": "6a12e4b41284f4996a70b0870880a94dd919e8ab",
+    "requested": "6a12e4b41284f4996a70b0870880a94dd919e8ab"
+  },
+  {
+    "path": "FITK_Apps/APPRadioss/FITK_Component/FITKRadiossDataIOHDF5",
+    "url": "https://atomgit.com/fastcaecodebase/FITKRadiossDataIOHDF5.git",
+    "revision": "dcff95ebbe33baa387d9f6f1d4a3a29b94bf1c3c",
+    "requested": "dcff95ebbe33baa387d9f6f1d4a3a29b94bf1c3c"
+  },
+  {
+    "path": "FITK_Apps/APPRadioss/FITK_Component/FITKRadiossLSDynaTransfer",
+    "url": "https://atomgit.com/fastcaecodebase/FITKRadiossLSDynaTransfer.git",
+    "revision": "2bda930b8cf3771bf6df68f41a2b5a5c79a27a55",
+    "requested": "2bda930b8cf3771bf6df68f41a2b5a5c79a27a55"
+  },
+  {
+    "path": "FITK_Apps/APPRadioss/FITK_Component/FITKRadiossRadIO",
+    "url": "https://atomgit.com/fastcaecodebase/FITKRadiossRadIO.git",
+    "revision": "30edd179632d7e086e59c5c2d77c13b35bc273e9",
+    "requested": "30edd179632d7e086e59c5c2d77c13b35bc273e9"
+  },
+  {
+    "path": "FITK_Apps/APPRadioss/FITK_Component/FITKRenderWindowVTK",
+    "url": "https://atomgit.com/fastcaecodebase/FITKRenderWindowVTK.git",
+    "revision": "bbc86aab06a2684925c7dbc8fec28d139410177c",
+    "requested": "bbc86aab06a2684925c7dbc8fec28d139410177c"
+  },
+  {
+    "path": "FITK_Apps/APPRadioss/FITK_Component/FITKWidget",
+    "url": "https://atomgit.com/fastcaecodebase/FITKWidget.git",
+    "revision": "86a01c9cfed1ed60ddb9fdd41d2e0e723bd10af7",
+    "requested": "86a01c9cfed1ed60ddb9fdd41d2e0e723bd10af7"
+  },
+  {
+    "path": "FITK_Apps/APPRadioss/FITK_Interface/FITKInterfaceGeoIOHDF5",
+    "url": "https://atomgit.com/fastcaecodebase/FITKInterfaceGeoIOHDF5.git",
+    "revision": "8745ac2744c9bf29f44fbcd59b05abaec1c7cffd",
+    "requested": "8745ac2744c9bf29f44fbcd59b05abaec1c7cffd"
+  },
+  {
+    "path": "FITK_Apps/APPRadioss/FITK_Interface/FITKInterfaceGeometry",
+    "url": "https://atomgit.com/fastcaecodebase/FITKInterfaceGeometry.git",
+    "revision": "2df789d6d7bd7fd47f58f90de7b81a1f7c27ef2d",
+    "requested": "2df789d6d7bd7fd47f58f90de7b81a1f7c27ef2d"
+  },
+  {
+    "path": "FITK_Apps/APPRadioss/FITK_Interface/FITKInterfaceIO",
+    "url": "https://atomgit.com/fastcaecodebase/FITKInterfaceIO.git",
+    "revision": "ace4d789a45b1d1f6ae3e1404b3bd54e487153b5",
+    "requested": "ace4d789a45b1d1f6ae3e1404b3bd54e487153b5"
+  },
+  {
+    "path": "FITK_Apps/APPRadioss/FITK_Interface/FITKInterfaceMesh",
+    "url": "https://atomgit.com/fastcaecodebase/FITKInterfaceMesh.git",
+    "revision": "647da2becf5121aa1c21acd548811e4ea0198e09",
+    "requested": "647da2becf5121aa1c21acd548811e4ea0198e09"
+  },
+  {
+    "path": "FITK_Apps/APPRadioss/FITK_Interface/FITKInterfaceMeshGen",
+    "url": "https://atomgit.com/fastcaecodebase/FITKInterfaceMeshGen.git",
+    "revision": "b1d7b4fc557dad0e2c7a7601c93440fb5714f24b",
+    "requested": "b1d7b4fc557dad0e2c7a7601c93440fb5714f24b"
+  },
+  {
+    "path": "FITK_Apps/APPRadioss/FITK_Interface/FITKInterfaceModel",
+    "url": "https://atomgit.com/fastcaecodebase/FITKInterfaceModel.git",
+    "revision": "22ce2d18aa8b99b67ff00afda9dd23aa57354e95",
+    "requested": "22ce2d18aa8b99b67ff00afda9dd23aa57354e95"
+  },
+  {
+    "path": "FITK_Apps/APPRadioss/FITK_Interface/FITKInterfacePhysics",
+    "url": "https://atomgit.com/fastcaecodebase/FITKInterfacePhysics.git",
+    "revision": "16e5c8b7675bd03a4b9101ce8d981483a9346f3a",
+    "requested": "16e5c8b7675bd03a4b9101ce8d981483a9346f3a"
+  },
+  {
+    "path": "FITK_Apps/APPRadioss/FITK_Interface/FITKInterfaceStructural",
+    "url": "https://atomgit.com/fastcaecodebase/FITKInterfaceStructural.git",
+    "revision": "f2137192ae5909e54910ab2a742ab2247b7a9f3b",
+    "requested": "f2137192ae5909e54910ab2a742ab2247b7a9f3b"
+  },
+  {
+    "path": "FITK_Apps/APPRadioss/FITK_Interface/FITKInterfaceStructuralPost",
+    "url": "https://atomgit.com/fastcaecodebase/FITKInterfaceStructuralPost.git",
+    "revision": "765b6f7212f5b74f7025a21dc517788c4f24146b",
+    "requested": "765b6f7212f5b74f7025a21dc517788c4f24146b"
+  },
+  {
+    "path": "FITK_Apps/APPRadioss/FITK_Interface/FITKVTKAlgorithm",
+    "url": "https://atomgit.com/fastcaecodebase/FITKVTKAlgorithm.git",
+    "revision": "4117ef87bba6a0e5aa361da6f19ae99517a6627c",
+    "requested": "4117ef87bba6a0e5aa361da6f19ae99517a6627c"
+  },
+  {
+    "path": "FITK_Apps/APPRadioss/FITK_Kernel/FITKAdaptor",
+    "url": "https://atomgit.com/fastcaecodebase/FITKAdaptor.git",
+    "revision": "fea4c89c9cd3e41da23d6d4895745b1d75401bf7",
+    "requested": "fea4c89c9cd3e41da23d6d4895745b1d75401bf7"
+  },
+  {
+    "path": "FITK_Apps/APPRadioss/FITK_Kernel/FITKAppFramework",
+    "url": "https://atomgit.com/fastcaecodebase/FITKAppFramework.git",
+    "revision": "6bd0153bb21eb17174ce88451bdb703e04a61f02",
+    "requested": "6bd0153bb21eb17174ce88451bdb703e04a61f02"
+  },
+  {
+    "path": "FITK_Apps/APPRadioss/FITK_Kernel/FITKCore",
+    "url": "https://atomgit.com/fastcaecodebase/FITKCore.git",
+    "revision": "f6698be1215591ead630e953ee68ba029f129f47",
+    "requested": "f6698be1215591ead630e953ee68ba029f129f47"
+  },
+  {
+    "path": "FITK_Apps/APPRadioss/FITK_Kernel/FITKPython",
+    "url": "https://atomgit.com/fastcaecodebase/FITKPython.git",
+    "revision": "88758fec3459339d2a59d5cf60b5f1ac43d8698c",
+    "requested": "88758fec3459339d2a59d5cf60b5f1ac43d8698c"
+  },
+  {
+    "path": "FITK_Apps/APPRadioss/Tools",
+    "url": "https://atomgit.com/fastcaecodebase/Tools.git",
+    "revision": "0f315e7eb8d2db8ef7828362bac23845293ba379",
+    "requested": "0f315e7eb8d2db8ef7828362bac23845293ba379"
+  },
+  {
+    "path": "FITK_Apps/AppFlowPHengLEI",
+    "url": "https://atomgit.com/fastcaecodebase/AppFlowPHengLEI.git",
+    "revision": "57a304d1411fedb0b32f7a2fe4741b73c963617d",
+    "requested": "57a304d1411fedb0b32f7a2fe4741b73c963617d"
+  },
+  {
+    "path": "FITK_Apps/AppFlowPHengLEI/FITK_Component/FITKCGNSIO",
+    "url": "https://atomgit.com/fastcaecodebase/FITKCGNSIO.git",
+    "revision": "0e0a61183412157a301a2d786f538f6d3b4f0ebc",
+    "requested": "0e0a61183412157a301a2d786f538f6d3b4f0ebc"
+  },
+  {
+    "path": "FITK_Apps/AppFlowPHengLEI/FITK_Component/FITKCompMessageWidget",
+    "url": "https://atomgit.com/fastcaecodebase/FITKCompMessageWidget.git",
+    "revision": "a23c50a48907e845506bfd4b88573f10e6626c24",
+    "requested": "a23c50a48907e845506bfd4b88573f10e6626c24"
+  },
+  {
+    "path": "FITK_Apps/AppFlowPHengLEI/FITK_Component/FITKFlowOFIOHDF5",
+    "url": "https://atomgit.com/fastcaecodebase/FITKFlowOFIOHDF5.git",
+    "revision": "14c2342e41112b4fbe01e5395979eef447da26af",
+    "requested": "14c2342e41112b4fbe01e5395979eef447da26af"
+  },
+  {
+    "path": "FITK_Apps/AppFlowPHengLEI/FITK_Component/FITKFluidVTKGraphAdaptor",
+    "url": "https://atomgit.com/fastcaecodebase/FITKFluidVTKGraphAdaptor.git",
+    "revision": "cfb9db94c0f3d6d09fa4304a09042af29c187348",
+    "requested": "cfb9db94c0f3d6d09fa4304a09042af29c187348"
+  },
+  {
+    "path": "FITK_Apps/AppFlowPHengLEI/FITK_Component/FITKGeoCompOCC",
+    "url": "https://atomgit.com/fastcaecodebase/FITKGeoCompOCC.git",
+    "revision": "3191338a95bc66c6b2a3a5fe63cbb111d74390c0",
+    "requested": "3191338a95bc66c6b2a3a5fe63cbb111d74390c0"
+  },
+  {
+    "path": "FITK_Apps/AppFlowPHengLEI/FITK_Component/FITKGeoOCCIOHDF5",
+    "url": "https://atomgit.com/fastcaecodebase/FITKGeoOCCIOHDF5.git",
+    "revision": "68d67780071bf32e0469319fe998b65260679c50",
+    "requested": "68d67780071bf32e0469319fe998b65260679c50"
+  },
+  {
+    "path": "FITK_Apps/AppFlowPHengLEI/FITK_Component/FITKOFDriver",
+    "url": "https://atomgit.com/fastcaecodebase/FITKOFDriver.git",
+    "revision": "ece514c5b7d62e38c0122d979b4fcd113d6009bd",
+    "requested": "ece514c5b7d62e38c0122d979b4fcd113d6009bd"
+  },
+  {
+    "path": "FITK_Apps/AppFlowPHengLEI/FITK_Component/FITKOFMeshIO",
+    "url": "https://atomgit.com/fastcaecodebase/FITKOFMeshIO.git",
+    "revision": "0e574e91d7e480a427a44fe48479b8a811139fa3",
+    "requested": "0e574e91d7e480a427a44fe48479b8a811139fa3"
+  },
+  {
+    "path": "FITK_Apps/AppFlowPHengLEI/FITK_Component/FITKPlotWindow",
+    "url": "https://atomgit.com/fastcaecodebase/FITKPlotWindow.git",
+    "revision": "28549fa150b7e62d9dd80c2ee4bf24d93c045c45",
+    "requested": "28549fa150b7e62d9dd80c2ee4bf24d93c045c45"
+  },
+  {
+    "path": "FITK_Apps/AppFlowPHengLEI/FITK_Component/FITKRenderWindowVTK",
+    "url": "https://atomgit.com/fastcaecodebase/FITKRenderWindowVTK.git",
+    "revision": "ba918ca2db0156c1b4ee9c1c0eb2f6809c599e92",
+    "requested": "ba918ca2db0156c1b4ee9c1c0eb2f6809c599e92"
+  },
+  {
+    "path": "FITK_Apps/AppFlowPHengLEI/FITK_Component/FITKWidget",
+    "url": "https://atomgit.com/fastcaecodebase/FITKWidget.git",
+    "revision": "677ee66a17c440fff63f41877c227b979880c553",
+    "requested": "677ee66a17c440fff63f41877c227b979880c553"
+  },
+  {
+    "path": "FITK_Apps/AppFlowPHengLEI/FITK_Interface/FITKInterfaceFlowOF",
+    "url": "https://atomgit.com/fastcaecodebase/FITKInterfaceFlowOF.git",
+    "revision": "c683526761496f3e216e8bc853f772e3bef00bf9",
+    "requested": "c683526761496f3e216e8bc853f772e3bef00bf9"
+  },
+  {
+    "path": "FITK_Apps/AppFlowPHengLEI/FITK_Interface/FITKInterfaceFlowPHengLEI",
+    "url": "https://atomgit.com/fastcaecodebase/FITKInterfaceFlowPHengLEI.git",
+    "revision": "9261714bec5b830ac2a9066600b3740ddc0c0c22",
+    "requested": "9261714bec5b830ac2a9066600b3740ddc0c0c22"
+  },
+  {
+    "path": "FITK_Apps/AppFlowPHengLEI/FITK_Interface/FITKInterfaceGeoIOHDF5",
+    "url": "https://atomgit.com/fastcaecodebase/FITKInterfaceGeoIOHDF5.git",
+    "revision": "0207d8f08d61774ca85137cfde16002149b0fe3e",
+    "requested": "0207d8f08d61774ca85137cfde16002149b0fe3e"
+  },
+  {
+    "path": "FITK_Apps/AppFlowPHengLEI/FITK_Interface/FITKInterfaceGeometry",
+    "url": "https://atomgit.com/fastcaecodebase/FITKInterfaceGeometry.git",
+    "revision": "12eadc6ca81c39d73bbfca61c100a1174f53d825",
+    "requested": "12eadc6ca81c39d73bbfca61c100a1174f53d825"
+  },
+  {
+    "path": "FITK_Apps/AppFlowPHengLEI/FITK_Interface/FITKInterfaceIO",
+    "url": "https://atomgit.com/fastcaecodebase/FITKInterfaceIO.git",
+    "revision": "3477eef8eb4a87ad69b6271d78092541b23c3d87",
+    "requested": "3477eef8eb4a87ad69b6271d78092541b23c3d87"
+  },
+  {
+    "path": "FITK_Apps/AppFlowPHengLEI/FITK_Interface/FITKInterfaceIOHDF5",
+    "url": "https://atomgit.com/fastcaecodebase/FITKInterfaceIOHDF5.git",
+    "revision": "abf7561ad514b0fc6270a23c07171c7ba01038d1",
+    "requested": "abf7561ad514b0fc6270a23c07171c7ba01038d1"
+  },
+  {
+    "path": "FITK_Apps/AppFlowPHengLEI/FITK_Interface/FITKInterfaceMesh",
+    "url": "https://atomgit.com/fastcaecodebase/FITKInterfaceMesh.git",
+    "revision": "96956b73899102b98013bf3ad8068836abf26766",
+    "requested": "96956b73899102b98013bf3ad8068836abf26766"
+  },
+  {
+    "path": "FITK_Apps/AppFlowPHengLEI/FITK_Interface/FITKInterfaceMeshGen",
+    "url": "https://atomgit.com/fastcaecodebase/FITKInterfaceMeshGen.git",
+    "revision": "bdeddb958509e941b6c2524e4165a693f8a98761",
+    "requested": "bdeddb958509e941b6c2524e4165a693f8a98761"
+  },
+  {
+    "path": "FITK_Apps/AppFlowPHengLEI/FITK_Interface/FITKInterfaceModel",
+    "url": "https://atomgit.com/fastcaecodebase/FITKInterfaceModel.git",
+    "revision": "7df25e8b8a742e652c6a04f2b3900a8238705a91",
+    "requested": "7df25e8b8a742e652c6a04f2b3900a8238705a91"
+  },
+  {
+    "path": "FITK_Apps/AppFlowPHengLEI/FITK_Interface/FITKInterfacePhysics",
+    "url": "https://atomgit.com/fastcaecodebase/FITKInterfacePhysics.git",
+    "revision": "e0cbd9b0a802576c227bb5d7ac74c909240c0e14",
+    "requested": "e0cbd9b0a802576c227bb5d7ac74c909240c0e14"
+  },
+  {
+    "path": "FITK_Apps/AppFlowPHengLEI/FITK_Interface/FITKVTKAlgorithm",
+    "url": "https://atomgit.com/fastcaecodebase/FITKVTKAlgorithm.git",
+    "revision": "458668b8372b6e7730c6620e94e8e536504511ea",
+    "requested": "458668b8372b6e7730c6620e94e8e536504511ea"
+  },
+  {
+    "path": "FITK_Apps/AppFlowPHengLEI/FITK_Kernel/FITKAdaptor",
+    "url": "https://atomgit.com/fastcaecodebase/FITKAdaptor.git",
+    "revision": "eed713df4b41ca78dff3cc9d830155fd51b3bdd4",
+    "requested": "eed713df4b41ca78dff3cc9d830155fd51b3bdd4"
+  },
+  {
+    "path": "FITK_Apps/AppFlowPHengLEI/FITK_Kernel/FITKAppFramework",
+    "url": "https://atomgit.com/fastcaecodebase/FITKAppFramework.git",
+    "revision": "b3d57f8a78075912f36a69e1b802814fe5fd061c",
+    "requested": "b3d57f8a78075912f36a69e1b802814fe5fd061c"
+  },
+  {
+    "path": "FITK_Apps/AppFlowPHengLEI/FITK_Kernel/FITKCore",
+    "url": "https://atomgit.com/fastcaecodebase/FITKCore.git",
+    "revision": "b8c32f87a7471fef749bea09e2c1b8eccd57aedc",
+    "requested": "b8c32f87a7471fef749bea09e2c1b8eccd57aedc"
+  },
+  {
+    "path": "FITK_Apps/AppFlowPHengLEI/FITK_Kernel/FITKEasyParam",
+    "url": "https://atomgit.com/fastcaecodebase/FITKEasyParam.git",
+    "revision": "ec6dec1c204dc315dff1495de79e48a4c6fb31cb",
+    "requested": "ec6dec1c204dc315dff1495de79e48a4c6fb31cb"
+  },
+  {
+    "path": "FITK_Apps/AppFlowPHengLEI/FITK_Kernel/FITKPython",
+    "url": "https://atomgit.com/fastcaecodebase/FITKPython.git",
+    "revision": "90726f6656d16f189885e981deece342d12ca179",
+    "requested": "90726f6656d16f189885e981deece342d12ca179"
+  },
+  {
+    "path": "FITK_Apps/AppFlowPHengLEI/Tools",
+    "url": "https://atomgit.com/fastcaecodebase/Tools.git",
+    "revision": "0f315e7eb8d2db8ef7828362bac23845293ba379",
+    "requested": "53c58841c06413330d24f2e598f8a2e7443da52b"
+  },
+  {
+    "path": "FITK_Component/FITKAIAssistant",
+    "url": "https://atomgit.com/fastcaecodebase/FITKAIAssistant.git",
+    "revision": "7d88c840714c783716ebe787573fc01f2ecb9566",
+    "requested": "7d88c840714c783716ebe787573fc01f2ecb9566"
+  },
+  {
+    "path": "FITK_Component/FITKAbaqusData",
+    "url": "https://gitcode.com/fastcaecodebase/FITKAbaqusData.git",
+    "revision": "460a2dc9e027b78e2aeaa775621097d57d7af11e",
+    "requested": "460a2dc9e027b78e2aeaa775621097d57d7af11e"
+  },
+  {
+    "path": "FITK_Component/FITKAbaqusRadiossDataMapper",
+    "url": "https://gitcode.com/fastcaecodebase/FITKAbaqusRadiossDataMapper.git",
+    "revision": "ef87e305f31256277ccf3feb049fb0333f655ec0",
+    "requested": "ef87e305f31256277ccf3feb049fb0333f655ec0"
+  },
+  {
+    "path": "FITK_Component/FITKCGNSIO",
+    "url": "https://atomgit.com/fastcaecodebase/FITKCGNSIO.git",
+    "revision": "ffef5e5cfb2e84a1708ac022014166eff15cea3d",
+    "requested": "ffef5e5cfb2e84a1708ac022014166eff15cea3d"
+  },
+  {
+    "path": "FITK_Component/FITKCompMessageWidget",
+    "url": "https://atomgit.com/fastcaecodebase/FITKCompMessageWidget.git",
+    "revision": "1e7b2a417be798201956b5c833765099f52b4323",
+    "requested": "1e7b2a417be798201956b5c833765099f52b4323"
+  },
+  {
+    "path": "FITK_Component/FITKFlowOFIOHDF5",
+    "url": "https://atomgit.com/fastcaecodebase/FITKFlowOFIOHDF5.git",
+    "revision": "7b5216223998d2ebc024d4d3907a27c851063fd6",
+    "requested": "7b5216223998d2ebc024d4d3907a27c851063fd6"
+  },
+  {
+    "path": "FITK_Component/FITKFluidVTKGraphAdaptor",
+    "url": "https://atomgit.com/fastcaecodebase/FITKFluidVTKGraphAdaptor.git",
+    "revision": "4e65c26ba056d29888c02b40ae4c38f84f205af2",
+    "requested": "4e65c26ba056d29888c02b40ae4c38f84f205af2"
+  },
+  {
+    "path": "FITK_Component/FITKGeoCompOCC",
+    "url": "https://atomgit.com/fastcaecodebase/FITKGeoCompOCC.git",
+    "revision": "00aa82e3c63c7da1fdbec51adce6e1c2d11a0838",
+    "requested": "00aa82e3c63c7da1fdbec51adce6e1c2d11a0838"
+  },
+  {
+    "path": "FITK_Component/FITKGeoOCCIOHDF5",
+    "url": "https://atomgit.com/fastcaecodebase/FITKGeoOCCIOHDF5.git",
+    "revision": "dfa10f67868dd1d47f31385e2b6003b962e5609a",
+    "requested": "dfa10f67868dd1d47f31385e2b6003b962e5609a"
+  },
+  {
+    "path": "FITK_Component/FITKGmshExeDriver",
+    "url": "https://gitcode.com/fastcaecodebase/FITKGmshExeDriver.git",
+    "revision": "e21e6e63846c90b5f4be4379d6e76c7907b582ca",
+    "requested": "e21e6e63846c90b5f4be4379d6e76c7907b582ca"
+  },
+  {
+    "path": "FITK_Component/FITKGmshMshIO",
+    "url": "https://gitcode.com/fastcaecodebase/FITKGmshMshIO.git",
+    "revision": "a0842ed0161d069a6a2d30d40fd69aaaabddc15c",
+    "requested": "a0842ed0161d069a6a2d30d40fd69aaaabddc15c"
+  },
+  {
+    "path": "FITK_Component/FITKHttpPythonDriver",
+    "url": "https://atomgit.com/fastcaecodebase/FITKHttpPythonDriver.git",
+    "revision": "b5a6a919606da3cae194f2a77f9b95e2854c91cf",
+    "requested": "b5a6a919606da3cae194f2a77f9b95e2854c91cf"
+  },
+  {
+    "path": "FITK_Component/FITKMeshGenOF",
+    "url": "https://atomgit.com/fastcaecodebase/FITKMeshGenOF.git",
+    "revision": "ba7be463053efb2e9a76e779ab5e084e23999213",
+    "requested": "ba7be463053efb2e9a76e779ab5e084e23999213"
+  },
+  {
+    "path": "FITK_Component/FITKNastranBDFIO",
+    "url": "https://gitcode.com/fastcaecodebase/FITKNastranBDFIO.git",
+    "revision": "70016646be86c73cb22afccb012ac5b14991f418",
+    "requested": "70016646be86c73cb22afccb012ac5b14991f418"
+  },
+  {
+    "path": "FITK_Component/FITKOCCGraphAdaptor",
+    "url": "https://atomgit.com/fastcaecodebase/FITKOCCGraphAdaptor.git",
+    "revision": "836e43386b9eafc8ced312b14d97282eefd81ddd",
+    "requested": "836e43386b9eafc8ced312b14d97282eefd81ddd"
+  },
+  {
+    "path": "FITK_Component/FITKOFDictWriter",
+    "url": "https://atomgit.com/fastcaecodebase/FITKOFDictWriter.git",
+    "revision": "60c7da48c3891174d4a9f1d8ae1c68b5f61fe35c",
+    "requested": "60c7da48c3891174d4a9f1d8ae1c68b5f61fe35c"
+  },
+  {
+    "path": "FITK_Component/FITKOFDriver",
+    "url": "https://atomgit.com/fastcaecodebase/FITKOFDriver.git",
+    "revision": "7dcf181ac82a9c55f63f32f9f1d1322e717185d5",
+    "requested": "7dcf181ac82a9c55f63f32f9f1d1322e717185d5"
+  },
+  {
+    "path": "FITK_Component/FITKOFMeshIO",
+    "url": "https://atomgit.com/fastcaecodebase/FITKOFMeshIO.git",
+    "revision": "fb45ee3fdcf05de70bf3bdc045096d007ccd40c1",
+    "requested": "fb45ee3fdcf05de70bf3bdc045096d007ccd40c1"
+  },
+  {
+    "path": "FITK_Component/FITKPlotWindow",
+    "url": "https://atomgit.com/fastcaecodebase/FITKPlotWindow.git",
+    "revision": "6679b8c917e946661765601660ea21124383a62d",
+    "requested": "6679b8c917e946661765601660ea21124383a62d"
+  },
+  {
+    "path": "FITK_Component/FITKRadiossData",
+    "url": "https://gitcode.com/fastcaecodebase/FITKRadiossData.git",
+    "revision": "6a12e4b41284f4996a70b0870880a94dd919e8ab",
+    "requested": "6a12e4b41284f4996a70b0870880a94dd919e8ab"
+  },
+  {
+    "path": "FITK_Component/FITKRadiossDataIOHDF5",
+    "url": "https://gitcode.com/fastcaecodebase/FITKRadiossDataIOHDF5.git",
+    "revision": "dcff95ebbe33baa387d9f6f1d4a3a29b94bf1c3c",
+    "requested": "dcff95ebbe33baa387d9f6f1d4a3a29b94bf1c3c"
+  },
+  {
+    "path": "FITK_Component/FITKRadiossLSDynaTransfer",
+    "url": "https://gitcode.com/fastcaecodebase/FITKRadiossLSDynaTransfer.git",
+    "revision": "2bda930b8cf3771bf6df68f41a2b5a5c79a27a55",
+    "requested": "2bda930b8cf3771bf6df68f41a2b5a5c79a27a55"
+  },
+  {
+    "path": "FITK_Component/FITKRadiossRadIO",
+    "url": "https://gitcode.com/fastcaecodebase/FITKRadiossRadIO.git",
+    "revision": "30edd179632d7e086e59c5c2d77c13b35bc273e9",
+    "requested": "30edd179632d7e086e59c5c2d77c13b35bc273e9"
+  },
+  {
+    "path": "FITK_Component/FITKRenderWindowOCC",
+    "url": "https://atomgit.com/fastcaecodebase/FITKRenderWindowOCC.git",
+    "revision": "4c486cb031fde945e02fdffdc24c696706a5faa9",
+    "requested": "4c486cb031fde945e02fdffdc24c696706a5faa9"
+  },
+  {
+    "path": "FITK_Component/FITKRenderWindowVTK",
+    "url": "https://atomgit.com/fastcaecodebase/FITKRenderWindowVTK.git",
+    "revision": "bbc86aab06a2684925c7dbc8fec28d139410177c",
+    "requested": "bbc86aab06a2684925c7dbc8fec28d139410177c"
+  },
+  {
+    "path": "FITK_Component/FITKWidget",
+    "url": "https://atomgit.com/fastcaecodebase/FITKWidget.git",
+    "revision": "86a01c9cfed1ed60ddb9fdd41d2e0e723bd10af7",
+    "requested": "86a01c9cfed1ed60ddb9fdd41d2e0e723bd10af7"
+  },
+  {
+    "path": "FITK_Interface/FITKInterfaceCFDPost",
+    "url": "https://atomgit.com/fastcaecodebase/FITKInterfaceCFDPost.git",
+    "revision": "3eddb86935e7a9e0fb8a8d37e709868b1ebe9d49",
+    "requested": "3eddb86935e7a9e0fb8a8d37e709868b1ebe9d49"
+  },
+  {
+    "path": "FITK_Interface/FITKInterfaceFlowOF",
+    "url": "https://atomgit.com/fastcaecodebase/FITKInterfaceFlowOF.git",
+    "revision": "24b4bab3a0f5a75ec41df8636f29b55ae92896bd",
+    "requested": "24b4bab3a0f5a75ec41df8636f29b55ae92896bd"
+  },
+  {
+    "path": "FITK_Interface/FITKInterfaceFlowPHengLEI",
+    "url": "https://atomgit.com/fastcaecodebase/FITKInterfaceFlowPHengLEI.git",
+    "revision": "eed098fb9ad91fe10548c210364d6aa51c58cc8f",
+    "requested": "eed098fb9ad91fe10548c210364d6aa51c58cc8f"
+  },
+  {
+    "path": "FITK_Interface/FITKInterfaceGeoIOHDF5",
+    "url": "https://atomgit.com/fastcaecodebase/FITKInterfaceGeoIOHDF5.git",
+    "revision": "8745ac2744c9bf29f44fbcd59b05abaec1c7cffd",
+    "requested": "8745ac2744c9bf29f44fbcd59b05abaec1c7cffd"
+  },
+  {
+    "path": "FITK_Interface/FITKInterfaceGeometry",
+    "url": "https://atomgit.com/fastcaecodebase/FITKInterfaceGeometry.git",
+    "revision": "2df789d6d7bd7fd47f58f90de7b81a1f7c27ef2d",
+    "requested": "2df789d6d7bd7fd47f58f90de7b81a1f7c27ef2d"
+  },
+  {
+    "path": "FITK_Interface/FITKInterfaceIO",
+    "url": "https://atomgit.com/fastcaecodebase/FITKInterfaceIO.git",
+    "revision": "ace4d789a45b1d1f6ae3e1404b3bd54e487153b5",
+    "requested": "ace4d789a45b1d1f6ae3e1404b3bd54e487153b5"
+  },
+  {
+    "path": "FITK_Interface/FITKInterfaceIOHDF5",
+    "url": "https://atomgit.com/fastcaecodebase/FITKInterfaceIOHDF5.git",
+    "revision": "4cf5850c05c6c50371c6c3ce607edc9b4bac85b6",
+    "requested": "4cf5850c05c6c50371c6c3ce607edc9b4bac85b6"
+  },
+  {
+    "path": "FITK_Interface/FITKInterfaceMesh",
+    "url": "https://atomgit.com/fastcaecodebase/FITKInterfaceMesh.git",
+    "revision": "647da2becf5121aa1c21acd548811e4ea0198e09",
+    "requested": "647da2becf5121aa1c21acd548811e4ea0198e09"
+  },
+  {
+    "path": "FITK_Interface/FITKInterfaceMeshGen",
+    "url": "https://atomgit.com/fastcaecodebase/FITKInterfaceMeshGen.git",
+    "revision": "b1d7b4fc557dad0e2c7a7601c93440fb5714f24b",
+    "requested": "b1d7b4fc557dad0e2c7a7601c93440fb5714f24b"
+  },
+  {
+    "path": "FITK_Interface/FITKInterfaceModel",
+    "url": "https://atomgit.com/fastcaecodebase/FITKInterfaceModel.git",
+    "revision": "22ce2d18aa8b99b67ff00afda9dd23aa57354e95",
+    "requested": "22ce2d18aa8b99b67ff00afda9dd23aa57354e95"
+  },
+  {
+    "path": "FITK_Interface/FITKInterfacePhysics",
+    "url": "https://atomgit.com/fastcaecodebase/FITKInterfacePhysics.git",
+    "revision": "16e5c8b7675bd03a4b9101ce8d981483a9346f3a",
+    "requested": "16e5c8b7675bd03a4b9101ce8d981483a9346f3a"
+  },
+  {
+    "path": "FITK_Interface/FITKInterfaceStructural",
+    "url": "https://gitcode.com/fastcaecodebase/FITKInterfaceStructural.git",
+    "revision": "f2137192ae5909e54910ab2a742ab2247b7a9f3b",
+    "requested": "f2137192ae5909e54910ab2a742ab2247b7a9f3b"
+  },
+  {
+    "path": "FITK_Interface/FITKInterfaceStructuralPost",
+    "url": "https://gitcode.com/fastcaecodebase/FITKInterfaceStructuralPost.git",
+    "revision": "765b6f7212f5b74f7025a21dc517788c4f24146b",
+    "requested": "765b6f7212f5b74f7025a21dc517788c4f24146b"
+  },
+  {
+    "path": "FITK_Interface/FITKVTKAlgorithm",
+    "url": "https://atomgit.com/fastcaecodebase/FITKVTKAlgorithm.git",
+    "revision": "4117ef87bba6a0e5aa361da6f19ae99517a6627c",
+    "requested": "4117ef87bba6a0e5aa361da6f19ae99517a6627c"
+  },
+  {
+    "path": "FITK_Kernel/FITKAdaptor",
+    "url": "https://atomgit.com/fastcaecodebase/FITKAdaptor.git",
+    "revision": "fea4c89c9cd3e41da23d6d4895745b1d75401bf7",
+    "requested": "fea4c89c9cd3e41da23d6d4895745b1d75401bf7"
+  },
+  {
+    "path": "FITK_Kernel/FITKAppFramework",
+    "url": "https://atomgit.com/fastcaecodebase/FITKAppFramework.git",
+    "revision": "6bd0153bb21eb17174ce88451bdb703e04a61f02",
+    "requested": "6bd0153bb21eb17174ce88451bdb703e04a61f02"
+  },
+  {
+    "path": "FITK_Kernel/FITKCore",
+    "url": "https://atomgit.com/fastcaecodebase/FITKCore.git",
+    "revision": "f6698be1215591ead630e953ee68ba029f129f47",
+    "requested": "f6698be1215591ead630e953ee68ba029f129f47"
+  },
+  {
+    "path": "FITK_Kernel/FITKEasyParam",
+    "url": "https://atomgit.com/fastcaecodebase/FITKEasyParam.git",
+    "revision": "9f776050267dc257a17dc95ae4bd1d598146e07a",
+    "requested": "9f776050267dc257a17dc95ae4bd1d598146e07a"
+  },
+  {
+    "path": "FITK_Kernel/FITKPython",
+    "url": "https://atomgit.com/fastcaecodebase/FITKPython.git",
+    "revision": "88758fec3459339d2a59d5cf60b5f1ac43d8698c",
+    "requested": "88758fec3459339d2a59d5cf60b5f1ac43d8698c"
+  }
+]
