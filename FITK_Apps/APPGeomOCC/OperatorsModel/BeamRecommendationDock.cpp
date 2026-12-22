@@ -12,6 +12,7 @@
 #include "OperatorsInterface/GraphEventOperator.h"
 
 #include <QAction>
+#include <QComboBox>
 #include "BeamLoadWidget.h"
 #include <QGridLayout>
 #include <QHeaderView>
