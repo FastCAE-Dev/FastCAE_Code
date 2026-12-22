@@ -1,4 +1,5 @@
 #include "BeamRecommendationDock.h"
+#include "BeamParameterPage.h"
 
 #include "OperManagerBase.h"
 #include "FITK_Kernel/FITKAppFramework/FITKAppFramework.h"
@@ -144,9 +145,9 @@ namespace GUI
             "QLabel#hint, QLabel#rule {color:#415866; padding:6px; background:#e9f0f4; border-radius:4px;}"
             "QLineEdit {padding:4px; min-width:64px;} QTableWidget {selection-background-color:#cfeae9;selection-color:#113d41;}"
             "QPushButton {padding:5px 10px;}"
-            "QPushButton#go:enabled, QPushButton#makeBeam:enabled {background:#096b70;"
+            "QPushButton#go:enabled, QPushButton#makeBeam:enabled, QPushButton#makeOriginalBeam:enabled {background:#096b70;"
             "color:white; border:1px solid #09575c; border-radius:4px; font-weight:bold; padding:8px;}"
-            "QPushButton#go:enabled:hover, QPushButton#makeBeam:enabled:hover {background:#07575a;}"
+            "QPushButton#go:enabled:hover, QPushButton#makeBeam:enabled:hover, QPushButton#makeOriginalBeam:enabled:hover {background:#07575a;}"
             "QLabel#summary {padding:12px; border-radius:5px; font-size:15px; font-weight:bold;}"
             "QLabel#details {padding:4px;} QLabel#message {padding:3px;}");
         auto* layout = new QVBoxLayout(content);
@@ -176,28 +177,16 @@ namespace GUI
         pending(solver, "求解计算尚未接入", "当前可在“尺寸推荐”中使用简支梁解析公式进行截面初筛。");
         pending(report, "报告导出尚未接入", "可在“结果展示”中查看和复制本次推荐的详细参数。");
 
-        auto* heading = textBlock("heading");
-        heading->setText("实心矩形梁  ·  两端铰支  ·  手动输入");
-        form->addWidget(heading);
-        auto* fields = new QGridLayout;
-        form->addLayout(fields);
-        auto addField = [&](int row, int col, const QString& label, const char* key) {
-            auto* edit = new QLineEdit;
-            edit->setObjectName(key);
-            edit->setAccessibleName(label);
-            fields->addWidget(new QLabel(label), row, col);
-            fields->addWidget(edit, row, col + 1);
-            connect(edit, &QLineEdit::textChanged, this, &BeamRecommendationDock::invalidate);
-            return edit;
-        };
-        span = addField(0, 0, "跨度 L (mm)", "L_mm");
-        limit = addField(0, 2, "挠度限值 (mm)", "limit_mm");
-        width = addField(1, 0, "原宽 b (mm)", "b_mm");
-        height = addField(1, 2, "原高 h (mm)", "h_mm");
-        modulus = addField(2, 0, "模量 E (MPa)", "E_MPa");
-        fields->addWidget(new QLabel("默认材料  Q235"), 2, 2, 1, 2);
-
+        paramPage = new BeamParameterPage(parent, this);
+        form->addWidget(paramPage);
         form->addStretch();
+        span = paramPage->spanEdit();
+        width = paramPage->widthEdit();
+        height = paramPage->heightEdit();
+        modulus = paramPage->modulusEdit();
+        limit = paramPage->limitEdit();
+        connect(paramPage, &BeamParameterPage::parametersChanged, this, &BeamRecommendationDock::invalidate);
+        connect(paramPage, &BeamParameterPage::nextStepRequested, this, [this] { tabs->setCurrentIndex(Loads); });
 
         loads = table("loadCases", {"总力 (N)", "距左端 (mm)", "摆放方式"}, 4, true);
         sections = table("candidateSections", {"宽度 b (mm)", "高度 h (mm)"}, 4, true);
@@ -305,11 +294,7 @@ namespace GUI
 
     void BeamRecommendationDock::setInput(const Beam::Input& data)
     {
-        span->setText(inputNumber(data.L_mm));
-        width->setText(inputNumber(data.original.b_mm));
-        height->setText(inputNumber(data.original.h_mm));
-        modulus->setText(inputNumber(data.E_MPa));
-        limit->setText(inputNumber(data.limit_mm));
+        paramPage->setFromInput(data);
         loads->setRowCount(0);
         sections->setRowCount(0);
         for (const auto& c : data.cases) addCase(c);
@@ -416,7 +401,9 @@ namespace GUI
                 const auto& r = check.rows[i];
                 fillRow(responses, {QString::number(i + 1), mm(r.peak_mm),
                                     r.peak_mm == 0. ? "—" : number(r.peak_x_mm),
-                                    mm(Beam::marginMm(r.peak_mm, input.limit_mm))});
+                                    mm(Beam::marginMm(r.peak_mm, input.limit_mm))}, i == check.worst);
+                if (!Beam::withinLimit(r.peak_mm, input.limit_mm))
+                    responses->item(i, 3)->setForeground(QColor("#b64919"));
             }
             responses->setCurrentCell(check.worst, 0);
         }
