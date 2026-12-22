@@ -3,6 +3,7 @@
 #include "BeamRecommendation.h"
 #include <QDockWidget>
 
+class QComboBox;
 class QLabel;
 class QLineEdit;
 class QPushButton;
@@ -11,6 +12,8 @@ class QTabWidget;
 
 namespace GUI
 {
+    class BeamProfile;
+
     // Input and calculation are deliberately independent of the source of the parameters.
     class BeamRecommendationDock final : public QDockWidget
     {
@@ -30,7 +33,11 @@ namespace GUI
         QLineEdit *span, *width, *height, *modulus, *limit;
         QTableWidget *loads, *sections, *ranking, *responses;
         QLabel *summary, *details, *message;
-        QPushButton *create, *view;
+        QPushButton *create, *view, *startButton;
+        QWidget* resultBody;
+        QLabel *verdict, *caseStats, *emptyState;
+        QComboBox *sectionChoice, *caseChoice;
+        BeamProfile* profile;
         Beam::Input input;
         Beam::Result result;
     };

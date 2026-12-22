@@ -1,4 +1,6 @@
 #include "BeamRecommendationDock.h"
+#include "BeamProfile.h"
+#include <algorithm>
 
 #include "OperManagerBase.h"
 #include "FITK_Kernel/FITKAppFramework/FITKAppFramework.h"
@@ -246,21 +248,80 @@ namespace GUI
         summary = textBlock("summary");
         details = textBlock("details");
         ranking = table("sectionRanking", {"截面 (mm)", "面积 (mm²)", "最大挠度 (mm)", "判定"}, 4, false);
-        responses = table("caseResults", {"工况", "最大挠度 (mm)", "位置 (mm)", "裕量 (mm)"}, 2, false);
+        responses = table("caseResults", {"工况", "最大挠度 (mm)", "位置 (mm)", "裕量 (mm)"}, 4, false);
         recommend->addWidget(summary);
-        auto* resultsHeading = textBlock("heading");
-        resultsHeading->setText("尺寸推荐结果");
-        results->addWidget(resultsHeading);
-        results->addWidget(details);
-        auto* rankTitle = textBlock("heading");
-        rankTitle->setText("候选截面比较  ·  选中行查看详情");
-        results->addWidget(rankTitle);
-        results->addWidget(ranking);
-        auto* caseTitle = textBlock("heading");
-        caseTitle->setText("工况明细  ·  选中工况查看受力参数");
-        results->addWidget(caseTitle);
-        results->addWidget(responses);
+        emptyState = textBlock("emptyResults");
+        emptyState->setText("暂无尺寸推荐结果。\n请先在“尺寸推荐”页计算推荐尺寸。");
+        startButton = new QPushButton("前往尺寸推荐");
+        startButton->setObjectName("openRecommendation");
+        connect(startButton, &QPushButton::clicked, this, [this] { tabs->setCurrentIndex(Recommendation); });
+        results->addWidget(emptyState);
+        results->addWidget(startButton);
+        resultBody = new QWidget;
+        resultBody->setObjectName("recommendationResults");
+        auto* body = new QVBoxLayout(resultBody);
+        body->setContentsMargins(0, 0, 0, 0);
+        body->setSpacing(7);
+        verdict = textBlock("resultVerdict");
+        body->addWidget(verdict);
+        auto* picks = new QHBoxLayout;
+        sectionChoice = new QComboBox;
+        caseChoice = new QComboBox;
+        sectionChoice->setObjectName("resultSection");
+        caseChoice->setObjectName("resultCase");
+        sectionChoice->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
+        caseChoice->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
+        picks->addWidget(sectionChoice, 6);
+        picks->addWidget(caseChoice, 5);
+        body->addLayout(picks);
+
+        auto* chart = new QWidget;
+        chart->setObjectName("profileCard");
+        auto* chartLayout = new QVBoxLayout(chart);
+        chartLayout->setContentsMargins(8, 7, 8, 3);
+        chartLayout->setSpacing(0);
+        auto* chartBar = new QHBoxLayout;
+        auto* caption = textBlock("heading");
+        caption->setText("沿梁分布");
+        chartBar->addWidget(caption, 1);
+        auto* metric = new QComboBox;
+        metric->setObjectName("profileMetric");
+        metric->addItems({"挠度 (mm)", "弯矩 (N·mm)", "弯曲应力 (MPa)"});
+        chartBar->addWidget(metric);
+        chartLayout->addLayout(chartBar);
+        profile = new BeamProfile;
+        chartLayout->addWidget(profile);
+        auto* chartHint = textBlock("profileHint");
+        chartHint->setText("纵轴自动缩放  ·  移动鼠标查看沿梁数值");
+        chartHint->setAlignment(Qt::AlignCenter);
+        chartLayout->addWidget(chartHint);
+        body->addWidget(chart);
+        connect(metric, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this](int index) {
+            profile->setMetric(static_cast<BeamProfile::Metric>(index));
+        });
+        caseStats = textBlock("caseStats");
+        body->addWidget(caseStats);
+        body->addWidget(details);
+
+        auto* comparisons = new QTabWidget;
+        comparisons->setObjectName("resultComparisons");
+        comparisons->setDocumentMode(true);
+        comparisons->addTab(ranking, "候选截面比较");
+        comparisons->addTab(responses, "所选截面工况明细");
+        body->addWidget(comparisons);
+        results->addWidget(resultBody);
         results->addStretch();
+        resultBody->setStyleSheet(
+            "QWidget#profileCard {background:white; border-radius:5px;}"
+            "QLabel#heading {color:#17394b;}"
+            "QLabel#profileHint {color:#506779; padding:0 0 5px;}"
+            "QLabel#details {background:white; color:#203e52; padding:8px; border-radius:4px;}"
+            "QComboBox {padding:4px 6px;}"
+            "QLabel#caseStats {padding:6px; font-weight:bold; border-radius:3px;}");
+        connect(sectionChoice, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
+                [this](int row) { if (row >= 0) ranking->setCurrentCell(row, 0); });
+        connect(caseChoice, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
+                [this](int row) { if (row >= 0) responses->setCurrentCell(row, 0); });
         message = textBlock("message");
         recommend->addWidget(message);
         auto* go = new QPushButton("计算推荐尺寸");
@@ -320,11 +381,19 @@ namespace GUI
     void BeamRecommendationDock::invalidate()
     {
         result = {};
+        resultBody->hide();
+        emptyState->show();
+        startButton->show();
+        profile->clear();
+        sectionChoice->clear();
+        caseChoice->clear();
+        verdict->clear();
+        caseStats->clear();
         ranking->setRowCount(0);
         responses->setRowCount(0);
         summary->clear();
         summary->hide();
-        details->setText("暂无有效结果。请在“尺寸推荐”页计算推荐尺寸。");
+        details->clear();
         create->setEnabled(false);
         view->setEnabled(false);
         message->setText("请核对工况和候选尺寸后计算。");
@@ -374,6 +443,27 @@ namespace GUI
         summary->show();
         view->setEnabled(true);
         const auto* best = result.best();
+        emptyState->hide();
+        startButton->hide();
+        resultBody->show();
+        const auto passed = std::count_if(result.ranked.begin(), result.ranked.end(),
+                                          [](const Beam::Check& c) { return c.passes; });
+        verdict->setStyleSheet(best
+            ? "background:#dff4ed; color:#07594c; padding:10px; font-weight:bold; border-radius:5px;"
+            : "background:#fff0df; color:#923c13; padding:10px; font-weight:bold; border-radius:5px;");
+        verdict->setText(best
+            ? QString("推荐  %1 × %2 mm    ·    %3 / %4 个截面合格\n最不利工况 %5    ·    最大挠度 %6 mm")
+                  .arg(number(input.L_mm), sizeText(best->section)).arg(int(passed)).arg(int(result.ranked.size()))
+                  .arg(best->worst + 1).arg(mm(best->peak().peak_mm))
+            : QString("没有满足限值的截面    ·    %1 个候选均超限\n可切换候选和工况，查看超限位置与幅度。")
+                  .arg(int(result.ranked.size())));
+        {
+            const QSignalBlocker block(sectionChoice);
+            for (const auto& candidate : result.ranked)
+                sectionChoice->addItem(QString("%1  ·  %2 mm")
+                    .arg(&candidate == best ? "推荐" : candidate.passes ? "满足" : "超限",
+                         sizeText(candidate.section)));
+        }
         if (best)
         {
             summary->setText(QString("推荐   %1 × %2 mm\n截面积 %3 mm²   ·   最大挠度 %4 mm")
@@ -407,39 +497,44 @@ namespace GUI
         const int row = ranking->currentRow();
         if (row < 0 || row >= static_cast<int>(result.ranked.size())) return;
         const auto& check = result.ranked[row];
+        const QSignalBlocker guardSection(sectionChoice);
+        const QSignalBlocker guardCase(caseChoice);
+        sectionChoice->setCurrentIndex(row);
         if (changeSection)
         {
             const QSignalBlocker block(responses);
             responses->setRowCount(0);
+            caseChoice->clear();
             for (int i = 0; i < static_cast<int>(check.rows.size()); ++i)
             {
                 const auto& r = check.rows[i];
+                const auto& load = input.cases[i];
+                caseChoice->addItem(QString("工况 %1%2 · %3 N").arg(i + 1)
+                    .arg(i == check.worst ? " (最不利)" : "", number(load.P_N)));
                 fillRow(responses, {QString::number(i + 1), mm(r.peak_mm),
                                     r.peak_mm == 0. ? "—" : number(r.peak_x_mm),
-                                    mm(input.limit_mm - r.peak_mm)});
+                                    mm(input.limit_mm - r.peak_mm)}, i == check.worst);
+                if (!Beam::withinLimit(r.peak_mm, input.limit_mm))
+                    responses->item(i, 3)->setForeground(QColor("#b64919"));
             }
             responses->setCurrentCell(check.worst, 0);
         }
         const int i = responses->currentRow();
         if (i < 0 || i >= static_cast<int>(check.rows.size())) return;
+        caseChoice->setCurrentIndex(i);
         const auto& r = check.rows[i];
-        const auto& c = input.cases[i];
-        const QString load = c.symmetricPair
-            ? QString("双堆各 %1 N，位于 %2 和 %3 mm").arg(number(c.P_N / 2.), number(c.x_mm), number(input.L_mm - c.x_mm))
-            : QString("单堆 %1 N，距左端 %2 mm").arg(number(c.P_N), number(c.x_mm));
-        const auto& original = result.original;
-        const QString verdict = result.best()
-            ? QString("推荐 %1 × %2 mm   ·   最大挠度 %3 mm\n")
-                .arg(number(input.L_mm), sizeText(result.best()->section), mm(result.best()->peak().peak_mm))
-            : QString("没有满足挠度限值的候选截面\n");
-        details->setText(verdict
-            + QString("原梁 %1 mm   ·   最大挠度 %2 mm（%3）\n")
-                .arg(sizeText(original.section), mm(original.peak().peak_mm), original.passes ? "满足" : "超限")
+        profile->setCase(input, check, i);
+        const bool pass = Beam::withinLimit(r.peak_mm, input.limit_mm);
+        const double difference = input.limit_mm - r.peak_mm;
+        caseStats->setStyleSheet(pass ? "background:#dff4ed;color:#07594c;" : "background:#fff0df;color:#923c13;");
+        caseStats->setText(QString("挠度%1   ·   峰值 %2 mm   ·   %3 %4 mm")
+            .arg(pass ? "满足" : "超限", mm(r.peak_mm), pass ? "裕量" : "超出",
+                 mm(pass && difference < 0. ? 0. : std::abs(difference))));
+        details->setText(
+            QString("查看 %1 mm   ·   面积 %2 mm²   ·   惯性矩 %3 mm⁴\n")
+                .arg(sizeText(check.section), number(check.section.area()), number(check.section.inertia()))
             + QString("跨度 %1 mm   ·   E %2 MPa   ·   限值 %3 mm\n")
                 .arg(number(input.L_mm), number(input.E_MPa), number(input.limit_mm))
-            + QString("查看 %1 mm   ·   惯性矩 %2 mm⁴   ·   最不利工况 %3\n")
-                .arg(sizeText(check.section), number(check.section.inertia())).arg(check.worst + 1)
-            + QString("工况 %1   ·   %2\n").arg(i + 1).arg(load)
             + QString("跨中挠度 %1 mm   ·   左 / 右反力 %2 / %3 N\n")
                 .arg(mm(r.center_mm), number(r.left_N), number(r.right_N))
             + QString("最大弯矩 %1 N·mm   ·   弯曲应力 %2 MPa")
