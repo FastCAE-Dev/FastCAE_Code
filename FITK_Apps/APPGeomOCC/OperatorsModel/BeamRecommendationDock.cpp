@@ -1,5 +1,6 @@
 #include "BeamRecommendationDock.h"
 #include "BeamParameterPage.h"
+#include "BeamCalculationPage.h"
 
 #include "OperManagerBase.h"
 #include "FITK_Kernel/FITKAppFramework/FITKAppFramework.h"
@@ -174,7 +175,6 @@ namespace GUI
             layout->addWidget(note);
             layout->addStretch();
         };
-        pending(solver, "求解计算尚未接入", "当前可在“尺寸推荐”中使用简支梁解析公式进行截面初筛。");
         pending(report, "报告导出尚未接入", "可在“结果展示”中查看和复制本次推荐的详细参数。");
 
         paramPage = new BeamParameterPage(parent, this);
@@ -189,6 +189,11 @@ namespace GUI
         connect(paramPage, &BeamParameterPage::nextStepRequested, this, [this] { tabs->setCurrentIndex(Loads); });
 
         loads = table("loadCases", {"总力 (N)", "距左端 (mm)", "摆放方式"}, 4, true);
+        calculationPage = new BeamCalculationPage(*paramPage, *loads);
+        solver->addWidget(calculationPage);
+        connect(tabs, &QTabWidget::currentChanged, this, [this](int index) {
+            if (index == Solver) calculationPage->refresh();
+        });
         sections = table("candidateSections", {"宽度 b (mm)", "高度 h (mm)"}, 4, true);
         auto editor = [&](QVBoxLayout* target, const QString& title, QTableWidget* t, const char* key, auto insert) {
             auto* bar = new QHBoxLayout;
@@ -304,6 +309,7 @@ namespace GUI
 
     void BeamRecommendationDock::invalidate()
     {
+        if (tabs->currentIndex() == Solver) calculationPage->refresh();
         result = {};
         ranking->setRowCount(0);
         responses->setRowCount(0);
