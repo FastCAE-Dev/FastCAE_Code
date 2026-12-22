@@ -264,6 +264,9 @@ namespace GUI
         body->setSpacing(7);
         verdict = textBlock("resultVerdict");
         body->addWidget(verdict);
+        originalComparison = textBlock("originalComparison");
+        originalComparison->setStyleSheet("background:white; color:#203e52; padding:6px; border-radius:4px;");
+        body->addWidget(originalComparison);
         auto* picks = new QHBoxLayout;
         sectionChoice = new QComboBox;
         caseChoice = new QComboBox;
@@ -388,6 +391,7 @@ namespace GUI
         sectionChoice->clear();
         caseChoice->clear();
         verdict->clear();
+        originalComparison->clear();
         caseStats->clear();
         ranking->setRowCount(0);
         responses->setRowCount(0);
@@ -446,6 +450,9 @@ namespace GUI
         emptyState->hide();
         startButton->hide();
         resultBody->show();
+        const auto& original = result.original;
+        originalComparison->setText(QString("原梁 %1 mm   ·   最大挠度 %2 mm   ·   %3")
+            .arg(sizeText(original.section), mm(original.peak().peak_mm), original.passes ? "满足" : "超限"));
         const auto passed = std::count_if(result.ranked.begin(), result.ranked.end(),
                                           [](const Beam::Check& c) { return c.passes; });
         verdict->setStyleSheet(best
@@ -513,7 +520,7 @@ namespace GUI
                     .arg(i == check.worst ? " (最不利)" : "", number(load.P_N)));
                 fillRow(responses, {QString::number(i + 1), mm(r.peak_mm),
                                     r.peak_mm == 0. ? "—" : number(r.peak_x_mm),
-                                    mm(input.limit_mm - r.peak_mm)}, i == check.worst);
+                                    mm(Beam::marginMm(r.peak_mm, input.limit_mm))}, i == check.worst);
                 if (!Beam::withinLimit(r.peak_mm, input.limit_mm))
                     responses->item(i, 3)->setForeground(QColor("#b64919"));
             }
@@ -525,11 +532,10 @@ namespace GUI
         const auto& r = check.rows[i];
         profile->setCase(input, check, i);
         const bool pass = Beam::withinLimit(r.peak_mm, input.limit_mm);
-        const double difference = input.limit_mm - r.peak_mm;
         caseStats->setStyleSheet(pass ? "background:#dff4ed;color:#07594c;" : "background:#fff0df;color:#923c13;");
         caseStats->setText(QString("挠度%1   ·   峰值 %2 mm   ·   %3 %4 mm")
             .arg(pass ? "满足" : "超限", mm(r.peak_mm), pass ? "裕量" : "超出",
-                 mm(pass && difference < 0. ? 0. : std::abs(difference))));
+                 mm(std::abs(Beam::marginMm(r.peak_mm, input.limit_mm)))));
         details->setText(
             QString("查看 %1 mm   ·   面积 %2 mm²   ·   惯性矩 %3 mm⁴\n")
                 .arg(sizeText(check.section), number(check.section.area()), number(check.section.inertia()))

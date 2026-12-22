@@ -132,7 +132,8 @@ namespace GUI
             metric == Moment ? response.moment_Nmm : response.stress_MPa;
         const QColor stroke = bending && !Beam::withinLimit(peak, limit) ? orange : teal;
         const bool drawLimit = bending && (peak == 0. || limit <= 2. * peak);
-        const double scale = drawLimit ? (std::max)(limit, peak) : (peak > 0. ? peak : 1.);
+        plotMax = drawLimit ? (std::max)(limit, peak) : (peak > 0. ? peak : 1.);
+        const double scale = plotMax;
         const QString title = bending ? "挠度 (mm)" : metric == Moment ? "弯矩 (N·mm)" : "弯曲应力 (MPa)";
         QString description = load.symmetricPair
             ? QString("双堆各 %1 N    ·    %2 / %3 mm").arg(fmt(load.P_N/2.), fmt(load.x_mm), fmt(span-load.x_mm))
@@ -222,8 +223,16 @@ namespace GUI
             if (event->type() == QEvent::MouseMove)
             {
                 const auto pos = static_cast<QMouseEvent*>(event)->localPos();
-                const double x = chart->getPlotWidget()->invTransform(QwtPlot::xBottom, pos.x());
-                showValue(qBound(0., x, span));
+                auto* plot = chart->getPlotWidget();
+                // The native canvas includes padding around the supports and load markers.
+                const QRectF beamArea(QPointF(plot->transform(QwtPlot::xBottom, 0.),
+                                              plot->transform(QwtPlot::yLeft, 0.)),
+                                      QPointF(plot->transform(QwtPlot::xBottom, span),
+                                              plot->transform(QwtPlot::yLeft, plotMax)));
+                if (beamArea.normalized().contains(pos))
+                    showValue(qBound(0., plot->invTransform(QwtPlot::xBottom, pos.x()), span));
+                else
+                    showValue();
             }
             else if (event->type() == QEvent::Leave) showValue();
         }

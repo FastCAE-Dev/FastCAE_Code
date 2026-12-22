@@ -40,6 +40,13 @@ namespace Beam
     Station atPosition(double L_mm, double E_MPa, Section section, LoadCase load, double x_mm);
     inline bool withinLimit(double peak_mm, double limit_mm) { return peak_mm <= limit_mm + 1.e-8; }
 
+    // A negative margin inside the acceptance tolerance is displayed as zero.
+    inline double marginMm(double peak_mm, double limit_mm)
+    {
+        const double margin = limit_mm - peak_mm;
+        return margin < 0. && withinLimit(peak_mm, limit_mm) ? 0. : margin;
+    }
+
     struct Response
     {
         double peak_mm, peak_x_mm, center_mm;

@@ -97,6 +97,12 @@ int main()
     in.cases = {{1000, 600}};
     in.limit_mm = .576;
     require(Beam::recommend(in).original.passes, "Equality");
+    in.limit_mm = .575999995;
+    r = Beam::recommend(in);
+    require(r.original.passes && Beam::marginMm(r.original.peak().peak_mm, in.limit_mm) == 0.,
+            "Accepted tolerance must not produce a negative margin");
+    require(Beam::marginMm(.576, .57599998) < 0., "Do not hide an actual violation");
+    near(Beam::marginMm(.5, .6), .1);
     in.limit_mm = .5759;
     require(!Beam::recommend(in).original.passes, "Do not round");
     in.cases.push_back({1500, 600});

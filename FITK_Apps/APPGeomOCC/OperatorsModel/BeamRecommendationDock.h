@@ -35,7 +35,7 @@ namespace GUI
         QLabel *summary, *details, *message;
         QPushButton *create, *view, *startButton;
         QWidget* resultBody;
-        QLabel *verdict, *caseStats, *emptyState;
+        QLabel *verdict, *originalComparison, *caseStats, *emptyState;
         QComboBox *sectionChoice, *caseChoice;
         BeamProfile* profile;
         Beam::Input input;
