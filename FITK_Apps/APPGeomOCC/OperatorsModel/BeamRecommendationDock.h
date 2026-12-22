@@ -11,6 +11,8 @@ class QTabWidget;
 
 namespace GUI
 {
+    class BeamParameterPage;
+
     // Input and calculation are deliberately independent of the source of the parameters.
     class BeamRecommendationDock final : public QDockWidget
     {
@@ -27,6 +29,7 @@ namespace GUI
         void addSection(Beam::Section section);
 
         QTabWidget* tabs;
+        BeamParameterPage* paramPage{ nullptr };
         QLineEdit *span, *width, *height, *modulus, *limit;
         QTableWidget *loads, *sections, *ranking, *responses;
         QLabel *summary, *details, *message;
