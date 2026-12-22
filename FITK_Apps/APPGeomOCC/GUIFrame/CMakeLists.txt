@@ -22,6 +22,9 @@ set(HEADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/TreeWidget.h
     ${CMAKE_CURRENT_SOURCE_DIR}/MessageTabWidget.h
     ${CMAKE_CURRENT_SOURCE_DIR}/AIAssistantDockWidget.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/BeamAnalysisData.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/BeamExportDialog.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/BeamReportWriter.h
 )
 
 set(SOURCES
@@ -31,10 +34,14 @@ set(SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/TreeWidget.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/MessageTabWidget.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/AIAssistantDockWidget.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/BeamAnalysisData.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/BeamExportDialog.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/BeamReportWriter.cpp
 )
 
 set(UI_FILES
     ${CMAKE_CURRENT_SOURCE_DIR}/MainWindow.ui
+    ${CMAKE_CURRENT_SOURCE_DIR}/BeamExportDialog.ui
 )
 
 set(RESOURCES
