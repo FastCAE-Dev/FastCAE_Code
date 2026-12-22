@@ -368,7 +368,9 @@ namespace GUI
                 const auto& r = check.rows[i];
                 fillRow(responses, {loads->caseName(i), mm(r.peak_mm),
                                     r.peak_mm == 0. ? "—" : number(r.peak_x_mm),
-                                    mm(input.limit_mm - r.peak_mm)});
+                                    mm(Beam::marginMm(r.peak_mm, input.limit_mm))}, i == check.worst);
+                if (!Beam::withinLimit(r.peak_mm, input.limit_mm))
+                    responses->item(i, 3)->setForeground(QColor("#b64919"));
             }
             responses->setCurrentCell(check.worst, 0);
         }
