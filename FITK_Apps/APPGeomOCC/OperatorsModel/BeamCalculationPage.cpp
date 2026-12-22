@@ -27,7 +27,8 @@ namespace GUI
     public:
         explicit BeamLoadDiagram(QWidget* parent) : QWidget(parent)
         {
-            setMinimumHeight(78);
+            setMinimumHeight(94);
+            setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
             setAccessibleName(tr("简支梁载荷位置示意图"));
         }
 
@@ -44,8 +45,11 @@ namespace GUI
         {
             QPainter painter(this);
             painter.setRenderHint(QPainter::Antialiasing);
-            const double left = 20., right = width() - 20., axis = height() / 2.;
-            painter.setPen(QPen(palette().text().color(), 2));
+            const double left = 24., right = width() - 24., axis = height() / 2. - 2.;
+            painter.setPen(Qt::NoPen);
+            painter.setBrush(QColor("#edf5f5"));
+            painter.drawRoundedRect(rect(), 6., 6.);
+            painter.setPen(QPen(QColor("#43616b"), 2));
             painter.drawLine(QLineF(left, axis, right, axis));
             for (double support : {left, right})
                 painter.drawPolygon(QPolygonF() << QPointF(support, axis + 2)
@@ -69,8 +73,12 @@ namespace GUI
                 painter.setPen(Qt::NoPen);
                 painter.setBrush(QColor("#ab5614"));
                 painter.drawEllipse(QPointF(point, axis), 4.5, 4.5);
-                painter.setPen(palette().text().color());
-                painter.drawText(QRectF(0, axis + 9, width(), 23), Qt::AlignCenter, tr("● 最大下挠位置"));
+                const QString label = tr("最大下挠");
+                const double labelWidth = painter.fontMetrics().horizontalAdvance(label) + 8.;
+                const double labelLeft = qBound(left + 20., point - labelWidth / 2., right - 20. - labelWidth);
+                painter.setPen(QColor("#92420c"));
+                painter.drawLine(QLineF(point, axis + 5, point, axis + 14));
+                painter.drawText(QRectF(labelLeft, axis + 16, labelWidth, 22), Qt::AlignCenter, label);
             }
         }
 
@@ -84,7 +92,22 @@ namespace GUI
         : parameters(parameters), loads(loads)
     {
         auto* layout = new QVBoxLayout(this);
-        layout->setContentsMargins(0, 0, 0, 0);
+        layout->setContentsMargins(2, 2, 2, 2);
+        layout->setSpacing(9);
+        setStyleSheet(QStringLiteral(
+            "QGroupBox { background:#ffffff; color:#24434b; border:1px solid #cfdbde; border-radius:6px;"
+            " margin-top:8px; padding:8px 3px 3px; font-weight:600; }"
+            "QGroupBox::title { subcontrol-origin:margin; left:10px; padding:0 5px; }"
+            "QLabel { color:#293f47; font-weight:normal; }"
+            "QLabel#beamCaption { color:#465f68; }"
+            "QLabel#beamPeak { color:#12575a; font-size:21px; font-weight:bold; }"
+            "QLabel#beamValue { font-weight:600; }"
+            "QComboBox#solverCase { padding:4px 8px; }"
+            "QPushButton#startBeamCalculation { background:#096b70; color:white; border:1px solid #08585d;"
+            " border-radius:5px; padding:7px 14px; font-weight:600; }"
+            "QPushButton#startBeamCalculation:hover { background:#07575a; }"
+            "QPushButton#startBeamCalculation:focus { border:2px solid #183e49; }"
+            "QPushButton#startBeamCalculation:disabled { background:#e1e8ea; color:#52666c; border-color:#cbd6d9; }"));
         auto* model = new QGroupBox(tr("原梁参数"), this);
         auto* modelLayout = new QVBoxLayout(model);
         dimensions = new QLabel(model);
@@ -102,33 +125,51 @@ namespace GUI
         diagram = new BeamLoadDiagram(loadGroup);
         caseLayout->addWidget(diagram);
         loadDescription = new QLabel(loadGroup);
+        loadDescription->setObjectName("beamCaption");
         loadDescription->setTextFormat(Qt::PlainText);
         loadDescription->setWordWrap(true);
         caseLayout->addWidget(loadDescription);
         layout->addWidget(loadGroup);
         connect(cases, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &BeamCalculationPage::showCase);
 
-        auto* outputs = new QGroupBox(tr("所选工况的校核结果"), this);
-        auto* grid = new QGridLayout(outputs);
-        const QStringList labels{tr("最大下挠 (mm)"), tr("峰值距左端 (mm)"), tr("左支座反力 (N)"),
-            tr("右支座反力 (N)"), tr("最大弯曲应力 (MPa)"), tr("挠度判定")};
-        for (int index = 0; index < labels.size(); ++index)
-        {
-            grid->addWidget(new QLabel(labels[index], outputs), index, 0);
-            auto* value = new QLabel(QStringLiteral("—"), outputs);
-            values.append(value);
-            grid->addWidget(value, index, 1, Qt::AlignRight);
-        }
-        layout->addWidget(outputs);
         start = new QPushButton(tr("开始计算"), this);
         start->setObjectName("startBeamCalculation");
         start->setEnabled(false);
         layout->addWidget(start);
         connect(start, &QPushButton::clicked, this, &BeamCalculationPage::calculate);
+
+        auto* outputs = new QGroupBox(tr("当前工况结果"), this);
+        auto* grid = new QGridLayout(outputs);
+        grid->setHorizontalSpacing(12);
+        grid->setVerticalSpacing(3);
+        grid->setColumnStretch(0, 1);
+        grid->setColumnStretch(1, 1);
+        const QStringList labels{tr("最大下挠 (mm)"), tr("峰值距左端 (mm)"), tr("左支座反力 (N)"),
+            tr("右支座反力 (N)"), tr("最大弯曲应力 (MPa)"), tr("挠度判定")};
+        for (int index = 0; index < labels.size(); ++index)
+        {
+            auto* caption = new QLabel(labels[index], outputs);
+            caption->setObjectName("beamCaption");
+            auto* value = new QLabel(QStringLiteral("—"), outputs);
+            value->setObjectName(index == 0 ? "beamPeak" : "beamValue");
+            value->setAccessibleName(labels[index]);
+            value->setTextInteractionFlags(Qt::TextSelectableByMouse);
+            values.append(value);
+            const int positions[] = {0, 2, 4, 5, 3, 1};
+            const int position = positions[index];
+            const int column = position % 2;
+            const int row = (position / 2) * 3;
+            grid->addWidget(caption, row, column);
+            grid->addWidget(value, row + 1, column, Qt::AlignLeft | Qt::AlignVCenter);
+        }
+        grid->setRowMinimumHeight(2, 5);
+        grid->setRowMinimumHeight(5, 5);
+        layout->addWidget(outputs);
         status = new QLabel(this);
+        status->setObjectName("beamCaption");
         status->setTextFormat(Qt::PlainText);
         status->setWordWrap(true);
-        status->setAlignment(Qt::AlignCenter);
+        status->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
         layout->addWidget(status);
         layout->addStretch();
     }
@@ -184,6 +225,7 @@ namespace GUI
     {
         diagram->setLoad(-1., false);
         for (auto* value : values) value->setText(QStringLiteral("—"));
+        values.last()->setStyleSheet(QString());
         if (row < 0 || row >= loads.rowCount())
         {
             loadDescription->setText(tr("请先在“载荷设置”中添加工况。"));
@@ -213,7 +255,11 @@ namespace GUI
                 const auto value = response.value(keys.at(index));
                 if (value.isDouble()) values[index]->setText(QString::number(value.toDouble(), 'g', 10));
             }
-            values.last()->setText(response.value("passes").toBool() ? tr("满足") : tr("超限"));
+            const bool passes = response.value("passes").toBool();
+            values.last()->setText(passes ? tr("满足") : tr("超限"));
+            values.last()->setStyleSheet(passes
+                ? QStringLiteral("background:#e0f4eb; color:#146142; padding:3px 10px; border-radius:4px; font-weight:bold;")
+                : QStringLiteral("background:#ffeadf; color:#963e14; padding:3px 10px; border-radius:4px; font-weight:bold;"));
         }
         diagram->setLoad(position / span, pair, peakPosition.isDouble() ? peakPosition.toDouble() / span : -1.);
         loadDescription->setText(pair
