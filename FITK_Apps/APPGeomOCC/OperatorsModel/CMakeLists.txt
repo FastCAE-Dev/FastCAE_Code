@@ -145,6 +145,8 @@ target_link_libraries(${PROJECT_NAME}
         Qt5::Gui
 )
 
+target_link_libraries(${PROJECT_NAME} PRIVATE qwt::qwt)
+link_fitk_library_om(${PROJECT_NAME} FITKPlotWindow)
 link_fitk_library_om(${PROJECT_NAME} FITKCore)
 link_fitk_library_om(${PROJECT_NAME} FITKAppFramework)
 link_fitk_library_om(${PROJECT_NAME} FITKInterfaceModel)

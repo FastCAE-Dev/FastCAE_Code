@@ -3,6 +3,10 @@
 #include "BeamRecommendation.h"
 #include <QWidget>
 
+class QLabel;
+class QwtPlotMarker;
+namespace Plot { class FITKXYPlotWindow; }
+
 namespace GUI
 {
     // Own a snapshot of one checked case, independent of any geometry object.
@@ -16,16 +20,20 @@ namespace GUI
         void clear();
 
     protected:
-        void paintEvent(QPaintEvent*) override;
-        void mouseMoveEvent(QMouseEvent* event) override;
-        void leaveEvent(QEvent*) override;
+        bool eventFilter(QObject* watched, QEvent* event) override;
 
     private:
-        QRectF plotArea() const;
+        void resetSeries();
+        void refresh();
+        void showValue(double x = -1.);
         double valueAt(double x) const;
+        Plot::FITKXYPlotWindow* chart;
+        QLabel* caption;
+        QLabel* readout;
+        QwtPlotMarker* point = nullptr;
         bool valid = false;
         Metric metric = Deflection;
-        double span = 0., modulus = 0., limit = 0., cursor = -1.;
+        double span = 0., modulus = 0., limit = 0.;
         Beam::Section section;
         Beam::LoadCase load;
         Beam::Response response{};
