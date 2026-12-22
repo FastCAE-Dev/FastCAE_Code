@@ -10,7 +10,7 @@
 #include "OperatorsInterface/GraphEventOperator.h"
 
 #include <QAction>
-#include <QComboBox>
+#include "BeamLoadWidget.h"
 #include <QGridLayout>
 #include <QHeaderView>
 #include <QLabel>
@@ -188,7 +188,7 @@ namespace GUI
         connect(paramPage, &BeamParameterPage::parametersChanged, this, &BeamRecommendationDock::invalidate);
         connect(paramPage, &BeamParameterPage::nextStepRequested, this, [this] { tabs->setCurrentIndex(Loads); });
 
-        loads = table("loadCases", {"总力 (N)", "距左端 (mm)", "摆放方式"}, 4, true);
+        loads = new BeamLoadWidget(span, [this] { invalidate(); });
         sections = table("candidateSections", {"宽度 b (mm)", "高度 h (mm)"}, 4, true);
         auto editor = [&](QVBoxLayout* target, const QString& title, QTableWidget* t, const char* key, auto insert) {
             auto* bar = new QHBoxLayout;
@@ -218,12 +218,7 @@ namespace GUI
             });
             connect(t, &QTableWidget::cellChanged, this, &BeamRecommendationDock::invalidate);
         };
-        editor(loadPage, "竖向载荷工况", loads, "addLoad", [this] {
-            addCase({1500., span->text().toDouble() / 2., false});
-        });
-        auto* note = textBlock("hint");
-        note->setText("双击数值编辑。双堆均分总力，填写左堆位置，右堆按跨中对称。");
-        loadPage->addWidget(note);
+        loadPage->addWidget(loads);
         loadPage->addStretch();
         editor(recommend, "候选截面", sections, "addSection", [this] {
             addSection({width->text().toDouble(), height->text().toDouble()});
@@ -276,17 +271,6 @@ namespace GUI
         setInput(sample);
     }
 
-    void BeamRecommendationDock::addCase(const Beam::LoadCase& c)
-    {
-        fillRow(loads, {inputNumber(c.P_N), inputNumber(c.x_mm)});
-        auto* kind = new QComboBox;
-        kind->addItems({"单堆", "双堆均分"});
-        kind->setCurrentIndex(c.symmetricPair ? 1 : 0);
-        loads->setCellWidget(loads->rowCount() - 1, 2, kind);
-        connect(kind, QOverload<int>::of(&QComboBox::currentIndexChanged),
-                this, &BeamRecommendationDock::invalidate);
-    }
-
     void BeamRecommendationDock::addSection(Beam::Section section)
     {
         fillRow(sections, {inputNumber(section.b_mm), inputNumber(section.h_mm)});
@@ -295,9 +279,8 @@ namespace GUI
     void BeamRecommendationDock::setInput(const Beam::Input& data)
     {
         paramPage->setFromInput(data);
-        loads->setRowCount(0);
+        loads->setCases(data.cases);
         sections->setRowCount(0);
-        for (const auto& c : data.cases) addCase(c);
         for (const auto& s : data.candidates) addSection(s);
         invalidate();
     }
@@ -326,24 +309,8 @@ namespace GUI
             next.original.h_mm = readNumber(height->text(), "原高 h");
             next.E_MPa = readNumber(modulus->text(), "弹性模量 E");
             next.limit_mm = readNumber(limit->text(), "挠度限值");
-            if (!loads->rowCount()) throw QString("请在“载荷设置”中至少添加一个工况。");
+            next.cases = loads->readCases();
             if (!sections->rowCount()) throw QString("请至少添加一个候选截面。");
-            for (int i = 0; i < loads->rowCount(); ++i)
-            {
-                const QString id = QString("“载荷设置”中工况 %1 的").arg(i + 1);
-                const double force = cell(loads, i, 0, id + "总力");
-                const double x = cell(loads, i, 1, id + "位置", true);
-                auto* combo = qobject_cast<QComboBox*>(loads->cellWidget(i, 2));
-                if (!combo) throw QString("请选择摆放方式。");
-                const bool pair = combo->currentIndex() == 1;
-                const double end = pair ? next.L_mm / 2. : next.L_mm;
-                if (x > end)
-                {
-                    loads->setCurrentCell(i, 1);
-                    throw id + "位置应在 0 至 " + number(end) + " mm 之间。";
-                }
-                next.cases.push_back({force, x, pair});
-            }
             for (int i = 0; i < sections->rowCount(); ++i)
             {
                 const QString id = QString("候选 %1 的").arg(i + 1);
@@ -399,7 +366,7 @@ namespace GUI
             for (int i = 0; i < static_cast<int>(check.rows.size()); ++i)
             {
                 const auto& r = check.rows[i];
-                fillRow(responses, {QString::number(i + 1), mm(r.peak_mm),
+                fillRow(responses, {loads->caseName(i), mm(r.peak_mm),
                                     r.peak_mm == 0. ? "—" : number(r.peak_x_mm),
                                     mm(input.limit_mm - r.peak_mm)});
             }
