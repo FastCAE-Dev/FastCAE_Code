@@ -30,14 +30,6 @@ namespace Beam
         std::vector<Section> candidates;
     };
 
-    // Analytical results at a section x measured from the left support.
-    struct Station
-    {
-        double deflection_mm, moment_Nmm, stress_MPa;
-    };
-
-    // Pass a section and a case already validated by recommend().
-    Station atPosition(double L_mm, double E_MPa, Section section, LoadCase load, double x_mm);
     inline bool withinLimit(double peak_mm, double limit_mm) { return peak_mm <= limit_mm + 1.e-8; }
 
     // A negative margin inside the acceptance tolerance is displayed as zero.
@@ -52,6 +44,15 @@ namespace Beam
         double peak_mm, peak_x_mm, center_mm;
         double left_N, right_N, moment_Nmm, stress_MPa;
     };
+
+    // Analytical results at a section x measured from the left support.
+    struct Station
+    {
+        double deflection_mm, moment_Nmm, stress_MPa;
+    };
+
+    // Pass a section and a case already validated by recommend().
+    Station atPosition(double L_mm, double E_MPa, Section section, LoadCase load, double x_mm);
 
     struct Check
     {

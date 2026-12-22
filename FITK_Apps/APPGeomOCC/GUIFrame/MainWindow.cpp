@@ -1,4 +1,4 @@
-﻿/*
+/*
 Copyright (c) 2020-2026, Qingdao Digital Intelligent Ship & Ocean Technology Co., Ltd.
 All rights reserved.
 
@@ -14,6 +14,8 @@ BSD 3-Clause License. See the LICENSE file in the project root for details.
 #include "TreeWidget.h"
 #include "MessageTabWidget.h"
 #include "AIAssistantDockWidget.h"
+#include "BeamAnalysisData.h"
+#include "BeamExportDialog.h"
 
 #include <QString>
 #include <QMenu>
@@ -130,6 +132,14 @@ namespace GUI
             }
             connect(action, SIGNAL(triggered()), this->getActionEventHandle(), SLOT(execOperator()));
         }
+
+        // 横梁设计：导出分析报告。
+        // 计算模块尚未接入，暂用演示数据填充；接入后把 beamCreateDemoAnalysis() 换成同一次分析的结果。
+        connect(m_Ui->actionBeamExport, &QAction::triggered, this, [this]() {
+            const BeamAnalysisData data = beamCreateDemoAnalysis();
+            BeamExportDialog dlg(data, this);
+            dlg.exec();
+        });
 
         // 初始化界面按钮状态。
         setSketchMode(false);

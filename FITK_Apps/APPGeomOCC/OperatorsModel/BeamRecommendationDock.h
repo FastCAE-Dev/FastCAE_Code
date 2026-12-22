@@ -12,6 +12,7 @@ class QTabWidget;
 
 namespace GUI
 {
+    class BeamParameterPage;
     class BeamProfile;
 
     // Input and calculation are deliberately independent of the source of the parameters.
@@ -30,6 +31,7 @@ namespace GUI
         void addSection(Beam::Section section);
 
         QTabWidget* tabs;
+        BeamParameterPage* paramPage{ nullptr };
         QLineEdit *span, *width, *height, *modulus, *limit;
         QTableWidget *loads, *sections, *ranking, *responses;
         QLabel *summary, *details, *message;
