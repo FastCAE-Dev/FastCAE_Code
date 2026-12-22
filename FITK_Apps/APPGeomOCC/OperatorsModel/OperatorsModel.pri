@@ -1,3 +1,5 @@
+RESOURCES += $$PWD/BeamCalculation.qrc
+
 HEADERS += \
     $$PWD/OperatorsModelAPI.h \
     $$PWD/OpersModelInterface.h \

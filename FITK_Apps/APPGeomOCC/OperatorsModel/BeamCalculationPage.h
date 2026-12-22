@@ -1,9 +1,14 @@
 #pragma once
 
 #include <QWidget>
+#include <QJsonArray>
+#include <QJsonObject>
+#include <QVector>
 
 class QComboBox;
 class QLabel;
+class QPushButton;
+class QProcess;
 class QTableWidget;
 
 namespace GUI
@@ -19,6 +24,8 @@ namespace GUI
 
     private:
         void showCase(int row);
+        QJsonObject readInputs(QString& error) const;
+        void calculate();
 
         const BeamParameterPage& parameters;
         const QTableWidget& loads;
@@ -26,5 +33,11 @@ namespace GUI
         QComboBox* cases;
         BeamLoadDiagram* diagram;
         QLabel* loadDescription;
+        QPushButton* start;
+        QLabel* status;
+        QVector<QLabel*> values;
+        QJsonObject inputs;
+        QJsonArray results;
+        QProcess* worker = nullptr;
     };
 }

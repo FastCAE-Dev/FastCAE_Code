@@ -1,0 +1,5 @@
+<RCC>
+  <qresource prefix="/beam-calculation">
+    <file>beam_static.py</file>
+  </qresource>
+</RCC>

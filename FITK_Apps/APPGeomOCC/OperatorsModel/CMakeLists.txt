@@ -92,6 +92,7 @@ source_group("Translations Files" FILES ${TS_FILES})
 source_group("Generated Files" REGULAR_EXPRESSION ".*mocs_compilation.*\\.cpp$|.*qrc_.*\\.cpp$|.*ui_.*\\.h$|.*_autogen/.*")
 
 target_sources(${PROJECT_NAME} PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/BeamCalculation.qrc
     ${SOURCES_LIST}
     ${HEADERS_LIST}
     ${TS_FILES}
