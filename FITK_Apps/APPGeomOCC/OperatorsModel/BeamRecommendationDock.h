@@ -23,12 +23,12 @@ namespace GUI
         void calculate();
         void createGeometry();
         void showResults(bool changeSection);
-        void addCase(const Beam::LoadCase& load);
         void addSection(Beam::Section section);
 
         QTabWidget* tabs;
         QLineEdit *span, *width, *height, *modulus, *limit;
-        QTableWidget *loads, *sections, *ranking, *responses;
+        class BeamLoadWidget* loads;
+        QTableWidget *sections, *ranking, *responses;
         QLabel *summary, *details, *message;
         QPushButton *create, *view;
         Beam::Input input;

@@ -3,6 +3,7 @@ HEADERS += \
     $$PWD/OpersModelInterface.h \
     $$PWD/OperManagerBase.h \
     $$PWD/BeamRecommendation.h \
+    $$PWD/BeamLoadWidget.h \
     $$PWD/BeamRecommendationDock.h \
     $$PWD/OperCreateGeoManagerBase.h \
     $$PWD/OperUndoRedo.h \
@@ -37,6 +38,7 @@ SOURCES += \
     $$PWD/OpersModelInterface.cpp \
     $$PWD/OperManagerBase.cpp \
     $$PWD/BeamRecommendation.cpp \
+    $$PWD/BeamLoadWidget.cpp \
     $$PWD/BeamRecommendationDock.cpp \
     $$PWD/OperCreateGeoManagerBase.cpp \
     $$PWD/OperUndoRedo.cpp \
