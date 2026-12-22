@@ -470,8 +470,8 @@ namespace GUI
                 const auto& load = input.cases[i];
                 caseChoice->addItem(QString("%1%2 · %3 N").arg(loads->caseName(i))
                     .arg(i == check.worst ? " (最不利)" : "", number(load.P_N)));
-                fillRow(responses, {loads->caseName(i), mm(r.peak_mm),                                    r.peak_mm == 0. ? "—" : number(r.peak_x_mm),
-                                    mm(Beam::marginMm(r.peak_mm, input.limit_mm))}, i == check.worst);
+                fillRow(responses, {loads->caseName(i), mm(r.peak_mm),
+                                    r.peak_mm == 0. ? "—" : number(r.peak_x_mm),                                    mm(Beam::marginMm(r.peak_mm, input.limit_mm))}, i == check.worst);
                 if (!Beam::withinLimit(r.peak_mm, input.limit_mm))
                     responses->item(i, 3)->setForeground(QColor("#b64919"));
             }
