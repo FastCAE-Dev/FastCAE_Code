@@ -20,6 +20,8 @@
 #include <QSignalBlocker>
 #include <QTableWidget>
 #include <QTabWidget>
+#include <QTabBar>
+#include <QHash>
 #include <QVBoxLayout>
 #include <cmath>
 #include <memory>
@@ -28,6 +30,8 @@
 
 namespace
 {
+    enum BeamPage { Parameters, Loads, Solver, Recommendation, Results, Report };
+
     QString number(double value) { return QString::number(value, 'g', 12); }
 
     QString inputNumber(double value) { return QString::number(value, 'g', QLocale::FloatingPointShortest); }
@@ -126,19 +130,23 @@ namespace GUI
     BeamRecommendationDock::BeamRecommendationDock(QWidget* parent) : QDockWidget(parent)
     {
         setObjectName("BeamRecommendationDock");
-        setWindowTitle("横梁尺寸推荐");
-        setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea);
+        setWindowTitle("横梁设计");
+        setAllowedAreas(Qt::RightDockWidgetArea);
         auto* content = new QWidget;
-        content->setMinimumWidth(410);
+        content->setMinimumWidth(422);
         setWidget(content);
         content->setStyleSheet(
             "QWidget { font-family: 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif; }"
+            "QTabBar::tab {padding:8px 5px; background:#e7edef; color:#354c56; border-bottom:2px solid transparent;}"
+            "QTabBar::tab:selected {background:#ffffff; color:#076861; border-bottom-color:#087b72; font-weight:bold;}"
+            "QTabBar::tab:hover:!selected {background:#d9e9e9;}"
             "QLabel#heading {font-weight:600; padding-top:3px;}"
+            "QLabel#hint, QLabel#rule {color:#415866; padding:6px; background:#e9f0f4; border-radius:4px;}"
             "QLineEdit {padding:4px; min-width:64px;} QTableWidget {selection-background-color:#cfeae9;selection-color:#113d41;}"
             "QPushButton {padding:5px 10px;}"
             "QPushButton#go:enabled, QPushButton#makeBeam:enabled {background:#096b70;"
             "color:white; border:1px solid #09575c; border-radius:4px; font-weight:bold; padding:8px;}"
-            "QPushButton#go:hover, QPushButton#makeBeam:hover {background:#07575a;}"
+            "QPushButton#go:enabled:hover, QPushButton#makeBeam:enabled:hover {background:#07575a;}"
             "QLabel#summary {padding:12px; border-radius:5px; font-size:15px; font-weight:bold;}"
             "QLabel#details {padding:4px;} QLabel#message {padding:3px;}");
         auto* layout = new QVBoxLayout(content);
@@ -146,8 +154,28 @@ namespace GUI
         tabs = new QTabWidget;
         tabs->setObjectName("beamTabs");
         layout->addWidget(tabs);
-        auto* form = page(tabs, "参数与工况");
-        auto* results = page(tabs, "推荐方案");
+        tabs->setDocumentMode(true);
+        tabs->setElideMode(Qt::ElideNone);
+        tabs->tabBar()->setExpanding(true);
+        auto* form = page(tabs, "参数设置");
+        auto* loadPage = page(tabs, "载荷设置");
+        auto* solver = page(tabs, "求解计算");
+        auto* recommend = page(tabs, "尺寸推荐");
+        auto* results = page(tabs, "结果展示");
+        auto* report = page(tabs, "报告导出");
+
+        auto pending = [](QVBoxLayout* layout, const QString& title, const QString& description) {
+            auto* label = textBlock("heading");
+            label->setText(title);
+            auto* note = textBlock("hint");
+            note->setText(description);
+            layout->addWidget(label);
+            layout->addWidget(note);
+            layout->addStretch();
+        };
+        pending(solver, "求解计算尚未接入", "当前可在“尺寸推荐”中使用简支梁解析公式进行截面初筛。");
+        pending(report, "报告导出尚未接入", "可在“结果展示”中查看和复制本次推荐的详细参数。");
+
         auto* heading = textBlock("heading");
         heading->setText("实心矩形梁  ·  两端铰支  ·  手动输入");
         form->addWidget(heading);
@@ -169,9 +197,11 @@ namespace GUI
         modulus = addField(2, 0, "模量 E (MPa)", "E_MPa");
         fields->addWidget(new QLabel("默认材料  Q235"), 2, 2, 1, 2);
 
-        loads = table("loadCases", {"总力 (N)", "距左端 (mm)", "摆放方式"}, 2, true);
+        form->addStretch();
+
+        loads = table("loadCases", {"总力 (N)", "距左端 (mm)", "摆放方式"}, 4, true);
         sections = table("candidateSections", {"宽度 b (mm)", "高度 h (mm)"}, 4, true);
-        auto editor = [&](const QString& title, QTableWidget* t, const char* key, auto insert) {
+        auto editor = [&](QVBoxLayout* target, const QString& title, QTableWidget* t, const char* key, auto insert) {
             auto* bar = new QHBoxLayout;
             auto* label = textBlock("heading");
             label->setText(title);
@@ -181,39 +211,46 @@ namespace GUI
             add->setObjectName(key);
             bar->addWidget(add);
             bar->addWidget(remove);
-            form->addLayout(bar);
-            form->addWidget(t);
+            target->addLayout(bar);
+            target->addWidget(t);
             connect(add, &QPushButton::clicked, this, [this, t, insert] {
                 insert();
                 t->setCurrentCell(t->rowCount() - 1, 0);
                 invalidate();
             });
             connect(remove, &QPushButton::clicked, this, [this, t] {
-                if (t->currentRow() < 0) { message->setText("请先选中要删除的行。"); return; }
+                if (t->currentRow() < 0) return;
                 t->removeRow(t->currentRow());
                 invalidate();
             });
+            remove->setEnabled(false);
+            connect(t, &QTableWidget::itemSelectionChanged, remove, [t, remove] {
+                remove->setEnabled(!t->selectedItems().isEmpty());
+            });
             connect(t, &QTableWidget::cellChanged, this, &BeamRecommendationDock::invalidate);
         };
-        editor("竖向载荷工况", loads, "addLoad", [this] {
+        editor(loadPage, "竖向载荷工况", loads, "addLoad", [this] {
             addCase({1500., span->text().toDouble() / 2., false});
         });
         auto* note = textBlock("hint");
         note->setText("双击数值编辑。双堆均分总力，填写左堆位置，右堆按跨中对称。");
-        form->addWidget(note);
-        editor("候选截面", sections, "addSection", [this] {
+        loadPage->addWidget(note);
+        loadPage->addStretch();
+        editor(recommend, "候选截面", sections, "addSection", [this] {
             addSection({width->text().toDouble(), height->text().toDouble()});
         });
         auto* rule = textBlock("rule");
         rule->setText("全部工况的最大挠度均满足限值时，优先选截面积最小的方案。仅作挠度初筛，不含自重、强度及稳定性校核。");
-        form->addWidget(rule);
-        form->addStretch();
+        recommend->addWidget(rule);
 
         summary = textBlock("summary");
         details = textBlock("details");
         ranking = table("sectionRanking", {"截面 (mm)", "面积 (mm²)", "最大挠度 (mm)", "判定"}, 4, false);
         responses = table("caseResults", {"工况", "最大挠度 (mm)", "位置 (mm)", "裕量 (mm)"}, 2, false);
-        results->addWidget(summary);
+        recommend->addWidget(summary);
+        auto* resultsHeading = textBlock("heading");
+        resultsHeading->setText("尺寸推荐结果");
+        results->addWidget(resultsHeading);
         results->addWidget(details);
         auto* rankTitle = textBlock("heading");
         rankTitle->setText("候选截面比较  ·  选中行查看详情");
@@ -225,7 +262,7 @@ namespace GUI
         results->addWidget(responses);
         results->addStretch();
         message = textBlock("message");
-        layout->addWidget(message);
+        recommend->addWidget(message);
         auto* go = new QPushButton("计算推荐尺寸");
         go->setObjectName("go");
         create = new QPushButton("生成推荐梁模型");
@@ -233,11 +270,16 @@ namespace GUI
         auto* buttons = new QHBoxLayout;
         buttons->addWidget(go);
         buttons->addWidget(create);
-        layout->addLayout(buttons);
+        recommend->addLayout(buttons);
+        view = new QPushButton("查看工况与截面对比  →");
+        view->setObjectName("viewBeamResults");
+        recommend->addWidget(view);
+        recommend->addStretch();
+        connect(view, &QPushButton::clicked, this, [this] { tabs->setCurrentIndex(Results); });
         connect(go, &QPushButton::clicked, this, &BeamRecommendationDock::calculate);
         connect(create, &QPushButton::clicked, this, &BeamRecommendationDock::createGeometry);
-        connect(ranking, &QTableWidget::currentCellChanged, this, [this] { showResults(); });
-        connect(responses, &QTableWidget::currentCellChanged, this, [this] { showResults(); });
+        connect(ranking, &QTableWidget::currentCellChanged, this, [this] { showResults(true); });
+        connect(responses, &QTableWidget::currentCellChanged, this, [this] { showResults(false); });
 
         Beam::Input sample;
         sample.cases = {{1500., 600., false}};
@@ -281,10 +323,10 @@ namespace GUI
         ranking->setRowCount(0);
         responses->setRowCount(0);
         summary->clear();
-        details->clear();
+        summary->hide();
+        details->setText("暂无有效结果。请在“尺寸推荐”页计算推荐尺寸。");
         create->setEnabled(false);
-        tabs->setCurrentIndex(0);
-        tabs->setTabEnabled(1, false);
+        view->setEnabled(false);
         message->setText("请核对工况和候选尺寸后计算。");
     }
 
@@ -299,11 +341,11 @@ namespace GUI
             next.original.h_mm = readNumber(height->text(), "原高 h");
             next.E_MPa = readNumber(modulus->text(), "弹性模量 E");
             next.limit_mm = readNumber(limit->text(), "挠度限值");
-            if (!loads->rowCount() || !sections->rowCount())
-                throw QString("请至少添加一个工况和一个候选截面。");
+            if (!loads->rowCount()) throw QString("请在“载荷设置”中至少添加一个工况。");
+            if (!sections->rowCount()) throw QString("请至少添加一个候选截面。");
             for (int i = 0; i < loads->rowCount(); ++i)
             {
-                const QString id = QString("工况 %1 的").arg(i + 1);
+                const QString id = QString("“载荷设置”中工况 %1 的").arg(i + 1);
                 const double force = cell(loads, i, 0, id + "总力");
                 const double x = cell(loads, i, 1, id + "位置", true);
                 auto* combo = qobject_cast<QComboBox*>(loads->cellWidget(i, 2));
@@ -329,6 +371,8 @@ namespace GUI
         catch (const QString& error) { message->setText(error); return; }
         catch (const std::exception&) { message->setText("计算失败，请核对数值和单位。"); return; }
 
+        summary->show();
+        view->setEnabled(true);
         const auto* best = result.best();
         if (best)
         {
@@ -355,17 +399,15 @@ namespace GUI
             }
             ranking->setCurrentCell(0, 0);
         }
-        showResults();
-        tabs->setTabEnabled(1, true);
-        tabs->setCurrentIndex(1);
+        showResults(true);
     }
 
-    void BeamRecommendationDock::showResults()
+    void BeamRecommendationDock::showResults(bool changeSection)
     {
         const int row = ranking->currentRow();
         if (row < 0 || row >= static_cast<int>(result.ranked.size())) return;
         const auto& check = result.ranked[row];
-        if (sender() != responses)
+        if (changeSection)
         {
             const QSignalBlocker block(responses);
             responses->setRowCount(0);
@@ -386,8 +428,12 @@ namespace GUI
             ? QString("双堆各 %1 N，位于 %2 和 %3 mm").arg(number(c.P_N / 2.), number(c.x_mm), number(input.L_mm - c.x_mm))
             : QString("单堆 %1 N，距左端 %2 mm").arg(number(c.P_N), number(c.x_mm));
         const auto& original = result.original;
-        details->setText(
-            QString("原梁 %1 mm   ·   最大挠度 %2 mm（%3）\n")
+        const QString verdict = result.best()
+            ? QString("推荐 %1 × %2 mm   ·   最大挠度 %3 mm\n")
+                .arg(number(input.L_mm), sizeText(result.best()->section), mm(result.best()->peak().peak_mm))
+            : QString("没有满足挠度限值的候选截面\n");
+        details->setText(verdict
+            + QString("原梁 %1 mm   ·   最大挠度 %2 mm（%3）\n")
                 .arg(sizeText(original.section), mm(original.peak().peak_mm), original.passes ? "满足" : "超限")
             + QString("跨度 %1 mm   ·   E %2 MPa   ·   限值 %3 mm\n")
                 .arg(number(input.L_mm), number(input.E_MPa), number(input.limit_mm))
@@ -445,7 +491,9 @@ namespace GUI
 
 namespace ModelOper
 {
-    class OperBeamRecommend final : public OperManagerBase
+    // The menu bar action opens the shared dock. The original actions remain
+    // addressable by the other modules as shortcuts to their respective pages.
+    class OperBeamDesign final : public OperManagerBase
     {
         bool execGUI() override
         {
@@ -456,11 +504,29 @@ namespace ModelOper
                 dock = new GUI::BeamRecommendationDock(m_MainWindow);
                 m_MainWindow->addDockWidget(Qt::RightDockWidgetArea, dock);
             }
+            auto* tabs = dock->findChild<QTabWidget*>("beamTabs");
+            if (!tabs) return false;
+            const QString name = _emitter ? _emitter->objectName() : QString();
+            static const QHash<QString, int> destinations {
+                {"actionBeamParameter", Parameters}, {"actionBeamLoad", Loads},
+                {"actionBeamCalculate", Solver}, {"actionBeamRecommend", Recommendation},
+                {"actionBeamResults", Results}, {"actionBeamExport", Report}
+            };
+            if (destinations.contains(name)) tabs->setCurrentIndex(destinations.value(name));
+            if (dock->isFloating()) dock->setFloating(false);
+            if (m_MainWindow->dockWidgetArea(dock) != Qt::RightDockWidgetArea)
+                m_MainWindow->addDockWidget(Qt::RightDockWidgetArea, dock);
             dock->show();
             dock->raise();
             return true;
         }
     };
 
-    Register2FITKOperatorRepo(actionBeamRecommend, OperBeamRecommend);
+    Register2FITKOperatorRepo(menuBeamDesign, OperBeamDesign);
+    Register2FITKOperatorRepo(actionBeamParameter, OperBeamDesign);
+    Register2FITKOperatorRepo(actionBeamLoad, OperBeamDesign);
+    Register2FITKOperatorRepo(actionBeamCalculate, OperBeamDesign);
+    Register2FITKOperatorRepo(actionBeamRecommend, OperBeamDesign);
+    Register2FITKOperatorRepo(actionBeamResults, OperBeamDesign);
+    Register2FITKOperatorRepo(actionBeamExport, OperBeamDesign);
 }

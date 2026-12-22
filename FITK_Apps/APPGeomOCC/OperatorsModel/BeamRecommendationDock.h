@@ -22,7 +22,7 @@ namespace GUI
         void invalidate();
         void calculate();
         void createGeometry();
-        void showResults();
+        void showResults(bool changeSection);
         void addCase(const Beam::LoadCase& load);
         void addSection(Beam::Section section);
 
@@ -30,7 +30,7 @@ namespace GUI
         QLineEdit *span, *width, *height, *modulus, *limit;
         QTableWidget *loads, *sections, *ranking, *responses;
         QLabel *summary, *details, *message;
-        QPushButton *create;
+        QPushButton *create, *view;
         Beam::Input input;
         Beam::Result result;
     };
