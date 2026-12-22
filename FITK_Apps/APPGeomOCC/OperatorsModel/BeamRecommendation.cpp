@@ -48,7 +48,7 @@ namespace Beam
                 if (result.rows.back().peak_mm > result.peak().peak_mm)
                     result.worst = static_cast<int>(result.rows.size()) - 1;
             }
-            result.passes = result.peak().peak_mm <= in.limit_mm + 1.e-8;
+            result.passes = withinLimit(result.peak().peak_mm, in.limit_mm);
             return result;
         }
     }

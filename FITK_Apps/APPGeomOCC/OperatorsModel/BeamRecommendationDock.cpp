@@ -416,7 +416,7 @@ namespace GUI
                 const auto& r = check.rows[i];
                 fillRow(responses, {QString::number(i + 1), mm(r.peak_mm),
                                     r.peak_mm == 0. ? "—" : number(r.peak_x_mm),
-                                    mm(input.limit_mm - r.peak_mm)});
+                                    mm(Beam::marginMm(r.peak_mm, input.limit_mm))});
             }
             responses->setCurrentCell(check.worst, 0);
         }
