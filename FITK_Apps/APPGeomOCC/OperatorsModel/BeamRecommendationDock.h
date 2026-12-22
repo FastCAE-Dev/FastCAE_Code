@@ -23,6 +23,8 @@ namespace GUI
     private:
         void invalidate();
         void calculate();
+        void openReportDialog();
+        void refreshReportPage();
         void createGeometry();
         void showResults(bool changeSection);
         void addCase(const Beam::LoadCase& load);
@@ -34,6 +36,8 @@ namespace GUI
         QTableWidget *loads, *sections, *ranking, *responses;
         QLabel *summary, *details, *message;
         QPushButton *create, *view;
+        QLabel* reportHint{ nullptr };
+        QPushButton* exportReport{ nullptr };
         Beam::Input input;
         Beam::Result result;
     };

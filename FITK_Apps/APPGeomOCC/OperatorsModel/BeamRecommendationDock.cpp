@@ -1,5 +1,7 @@
 #include "BeamRecommendationDock.h"
 #include "BeamParameterPage.h"
+#include "GUIFrame/BeamAnalysisData.h"
+#include "GUIFrame/BeamExportDialog.h"
 
 #include "OperManagerBase.h"
 #include "FITK_Kernel/FITKAppFramework/FITKAppFramework.h"
@@ -11,6 +13,7 @@
 
 #include <QAction>
 #include <QComboBox>
+#include <QDateTime>
 #include <QGridLayout>
 #include <QHeaderView>
 #include <QLabel>
@@ -24,6 +27,7 @@
 #include <QTabBar>
 #include <QHash>
 #include <QVBoxLayout>
+#include <algorithm>
 #include <cmath>
 #include <memory>
 #include <stdexcept>
@@ -124,6 +128,52 @@ namespace
         try { return readNumber(item ? item->text() : QString(), name, allowZero); }
         catch (const QString&) { t->setCurrentCell(row, col); throw; }
     }
+
+    QString materialLabel(double E_MPa)
+    {
+        struct Preset { const char* label; double modulus; };
+        static const Preset presets[] = {
+            { "Q235 钢", 200000.0 }, { "Q355 钢", 206000.0 },
+            { "45 号钢", 210000.0 }, { "6061 铝合金", 68900.0 } };
+        for (const auto& p : presets)
+            if (std::abs(E_MPa - p.modulus) < 1.0) return QString::fromUtf8(p.label);
+        return QStringLiteral("自定义材料（E=%1 MPa）").arg(QString::number(E_MPa, 'g', 6));
+    }
+
+    // 把“尺寸推荐”页的输入与结果映射成导出模块使用的数据。
+    // 求解内核接入后，只需在此处替换 deflection 的来源，导出格式不变。
+    GUI::BeamAnalysisData buildAnalysis(const Beam::Input& in, const Beam::Result& res)
+    {
+        GUI::BeamAnalysisData data;
+        data.analysisName = QStringLiteral("横梁挠度校核");
+        data.modelName = QStringLiteral("当前模型");
+        data.softwareVersion = QStringLiteral("FastCAE · APPGeomOCC");
+        data.analysisTime = QDateTime::currentDateTime();
+        data.jobId = QStringLiteral("BEAM-%1").arg(data.analysisTime.toString("yyyyMMddhhmmss"));
+        data.material = materialLabel(in.E_MPa);
+        data.lengthMm = in.L_mm;
+        data.widthMm = in.original.b_mm;
+        data.originHeightMm = in.original.h_mm;
+        data.elasticModulusMPa = in.E_MPa;
+        data.allowableDeflectionMm = in.limit_mm;
+        data.supportType = QStringLiteral("两端简支");
+        data.loadType = QStringLiteral("集中载荷");
+        data.loadDirection = QStringLiteral("竖直向下");
+        for (const auto& c : in.cases) data.loadValuesN.append(static_cast<int>(std::lround(c.P_N)));
+        data.currentLoadIndex = 0;
+
+        auto append = [&data, &in](const Beam::Check& check)
+        {
+            data.candidateHeightsMm.append(check.section.h_mm);
+            const int count = static_cast<int>(std::min(check.rows.size(), in.cases.size()));
+            for (int i = 0; i < count; ++i)
+                data.results.append({ in.cases[i].P_N, check.section.h_mm, check.rows[i].peak_mm });
+        };
+        append(res.original);
+        for (const auto& check : res.ranked) append(check);
+        data.state = GUI::BeamJobState::Ready;
+        return data;
+    }
 }
 
 namespace GUI
@@ -175,7 +225,23 @@ namespace GUI
             layout->addStretch();
         };
         pending(solver, "求解计算尚未接入", "当前可在“尺寸推荐”中使用简支梁解析公式进行截面初筛。");
-        pending(report, "报告导出尚未接入", "可在“结果展示”中查看和复制本次推荐的详细参数。");
+
+        {
+            auto* heading = textBlock("heading");
+            heading->setText("分析报告");
+            auto* note = textBlock("hint");
+            note->setText("报告取自“尺寸推荐”的本次计算结果；未计算时仅预览示例格式，不允许导出。");
+            reportHint = textBlock("hint");
+            reportHint->setText("尚未计算。");
+            exportReport = new QPushButton("导出分析报告…");
+            exportReport->setObjectName("exportReport");
+            connect(exportReport, &QPushButton::clicked, this, &BeamRecommendationDock::openReportDialog);
+            report->addWidget(heading);
+            report->addWidget(note);
+            report->addWidget(reportHint);
+            report->addWidget(exportReport);
+            report->addStretch();
+        }
 
         paramPage = new BeamParameterPage(parent, this);
         form->addWidget(paramPage);
@@ -313,6 +379,41 @@ namespace GUI
         create->setEnabled(false);
         view->setEnabled(false);
         message->setText("请核对工况和候选尺寸后计算。");
+        refreshReportPage();
+    }
+
+    void BeamRecommendationDock::refreshReportPage()
+    {
+        if (!reportHint || !exportReport) return;
+        const bool ready = !result.ranked.empty() && !input.cases.empty();
+        if (!ready)
+        {
+            reportHint->setText("尚未计算：可先预览报告格式，导出前请到“尺寸推荐”页完成计算。");
+            return;
+        }
+        const auto* best = result.best();
+        reportHint->setText(QString("本次分析：%1 个工况 · %2 个候选截面 · 原梁最大挠度 %3 mm%4")
+            .arg(static_cast<int>(input.cases.size()))
+            .arg(static_cast<int>(result.ranked.size()))
+            .arg(mm(result.original.peak().peak_mm))
+            .arg(best ? QString(" · 推荐 %1（最大挠度 %2 mm）")
+                            .arg(sizeText(best->section), mm(best->peak().peak_mm))
+                      : QString(" · 没有满足限值的候选截面")));
+    }
+
+    void BeamRecommendationDock::openReportDialog()
+    {
+        const bool ready = !result.ranked.empty() && !input.cases.empty();
+        GUI::BeamAnalysisData data;
+        if (ready) data = buildAnalysis(input, result);
+        else
+        {
+            data = GUI::beamCreateDemoAnalysis();
+            data.state = GUI::BeamJobState::NotRun;
+            data.analysisName = QStringLiteral("示例数据（未计算）");
+        }
+        GUI::BeamExportDialog dialog(data, this);
+        dialog.exec();
     }
 
     void BeamRecommendationDock::calculate()
@@ -385,6 +486,7 @@ namespace GUI
             ranking->setCurrentCell(0, 0);
         }
         showResults(true);
+        refreshReportPage();
     }
 
     void BeamRecommendationDock::showResults(bool changeSection)
