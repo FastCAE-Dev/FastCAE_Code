@@ -11,6 +11,15 @@ win32{
 
 unix:!mac{ QMAKE_LFLAGS += "-Wl,-rpath,\'\$$ORIGIN/\'" }
 
+win32 {
+    INCLUDEPATH += $$PWD/../Tools/Win64/qwt/include
+    CONFIG(debug, debug|release): LIBS += -L$$PWD/../Tools/Win64/qwt/libd -lqwtd
+    else: LIBS += -L$$PWD/../Tools/Win64/qwt/lib -lqwt
+}
+unix {
+    INCLUDEPATH += $$PWD/../Tools/Linux64/qwt/include
+    LIBS += -L$$PWD/../Tools/Linux64/qwt/lib -lqwt
+}
 include(./OperatorsModel.pri)
 
 win32{
@@ -32,6 +41,7 @@ win32{
         -lGUIDialog \
         -lFITKInterfaceGeometry \
         -lOperatorsInterface \
+        -lFITKPlotWindow \
         -lFITKRenderWindowOCC \
         -lPickDataProvider \
         -lFITKInterfaceGeoIOHDF5 \
@@ -54,6 +64,7 @@ win32{
         -lGUIDialog \
         -lFITKInterfaceGeometry \
         -lOperatorsInterface \
+        -lFITKPlotWindow \
         -lFITKRenderWindowOCC \
         -lPickDataProvider \
         -lFITKInterfaceGeoIOHDF5 \
@@ -83,6 +94,7 @@ unix{
         -lGUIDialog \
         -lFITKInterfaceGeometry \
         -lOperatorsInterface \
+        -lFITKPlotWindow \
         -lFITKRenderWindowOCC \
         -lPickDataProvider \
         -lFITKInterfaceGeoIOHDF5 \

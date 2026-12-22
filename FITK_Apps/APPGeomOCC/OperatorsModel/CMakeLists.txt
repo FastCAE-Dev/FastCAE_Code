@@ -18,6 +18,7 @@ set(HEADERS_LIST
     ${CMAKE_CURRENT_SOURCE_DIR}/BeamRecommendation.h
     ${CMAKE_CURRENT_SOURCE_DIR}/BeamLoadWidget.h
     ${CMAKE_CURRENT_SOURCE_DIR}/BeamRecommendationDock.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/BeamProfile.h
     ${CMAKE_CURRENT_SOURCE_DIR}/OperBoolManager.h
     ${CMAKE_CURRENT_SOURCE_DIR}/OperComponentManager.h
     ${CMAKE_CURRENT_SOURCE_DIR}/OperCompoundManager.h
@@ -54,6 +55,7 @@ set(SOURCES_LIST
     ${CMAKE_CURRENT_SOURCE_DIR}/BeamRecommendation.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/BeamLoadWidget.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/BeamRecommendationDock.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/BeamProfile.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/OperBoolManager.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/OperComponentManager.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/OperCompoundManager.cpp
@@ -147,6 +149,8 @@ target_link_libraries(${PROJECT_NAME}
         Qt5::Gui
 )
 
+target_link_libraries(${PROJECT_NAME} PRIVATE qwt::qwt)
+link_fitk_library_om(${PROJECT_NAME} FITKPlotWindow)
 link_fitk_library_om(${PROJECT_NAME} FITKCore)
 link_fitk_library_om(${PROJECT_NAME} FITKAppFramework)
 link_fitk_library_om(${PROJECT_NAME} FITKInterfaceModel)

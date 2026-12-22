@@ -45,6 +45,15 @@ namespace Beam
         double left_N, right_N, moment_Nmm, stress_MPa;
     };
 
+    // Analytical results at a section x measured from the left support.
+    struct Station
+    {
+        double deflection_mm, moment_Nmm, stress_MPa;
+    };
+
+    // Pass a section and a case already validated by recommend().
+    Station atPosition(double L_mm, double E_MPa, Section section, LoadCase load, double x_mm);
+
     struct Check
     {
         Section section;
