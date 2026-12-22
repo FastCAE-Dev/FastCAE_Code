@@ -14,6 +14,8 @@ set(HEADERS_LIST
     ${CMAKE_CURRENT_SOURCE_DIR}/OperatorsModelAPI.h
     ${CMAKE_CURRENT_SOURCE_DIR}/OpersModelInterface.h
     ${CMAKE_CURRENT_SOURCE_DIR}/OperManagerBase.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/BeamRecommendation.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/BeamRecommendationDock.h
     ${CMAKE_CURRENT_SOURCE_DIR}/OperBoolManager.h
     ${CMAKE_CURRENT_SOURCE_DIR}/OperComponentManager.h
     ${CMAKE_CURRENT_SOURCE_DIR}/OperCompoundManager.h
@@ -46,6 +48,8 @@ set(HEADERS_LIST
 set(SOURCES_LIST
     ${CMAKE_CURRENT_SOURCE_DIR}/OpersModelInterface.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/OperManagerBase.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/BeamRecommendation.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/BeamRecommendationDock.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/OperBoolManager.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/OperComponentManager.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/OperCompoundManager.cpp

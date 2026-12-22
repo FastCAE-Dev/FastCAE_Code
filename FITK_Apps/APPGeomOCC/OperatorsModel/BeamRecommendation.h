@@ -1,0 +1,60 @@
+#pragma once
+
+#include <vector>
+
+namespace Beam
+{
+    struct Section
+    {
+        double b_mm = 30.0;
+        double h_mm = 50.0;
+        double area() const { return b_mm * h_mm; }
+        double inertia() const { return area() * h_mm * h_mm / 12.; }
+    };
+
+    // P_N is the total force on this beam. A pair shares it equally at x and L-x.
+    struct LoadCase
+    {
+        double P_N = 1500.0;
+        double x_mm = 600.0;
+        bool symmetricPair = false;
+    };
+
+    struct Input
+    {
+        double L_mm = 1200.0;
+        Section original;
+        double E_MPa = 200000.0;
+        double limit_mm = 0.6;
+        std::vector<LoadCase> cases;
+        std::vector<Section> candidates;
+    };
+
+    struct Response
+    {
+        double peak_mm, peak_x_mm, center_mm;
+        double left_N, right_N, moment_Nmm, stress_MPa;
+    };
+
+    struct Check
+    {
+        Section section;
+        std::vector<Response> rows;
+        int worst = 0;
+        bool passes = false;
+        const Response& peak() const { return rows.at(worst); }
+    };
+
+    struct Result
+    {
+        Check original;
+        std::vector<Check> ranked;
+        const Check* best() const
+        {
+            return ranked.empty() || !ranked.front().passes ? nullptr : &ranked.front();
+        }
+    };
+
+    // Independent of the manual entry UI. Invalid/incomplete batches throw.
+    Result recommend(const Input& input);
+}
