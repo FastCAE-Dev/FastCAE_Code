@@ -30,13 +30,16 @@ BSD 3-Clause License. See the LICENSE file in the project root for details.
 #include <QHBoxLayout>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QJsonParseError>
 #include <QLabel>
 #include <QLineEdit>
 #include <QLocale>
 #include <QPushButton>
 #include <QSignalBlocker>
+#include <QStringList>
 #include <QVBoxLayout>
 
+#include <array>
 #include <cmath>
 #include <memory>
 
@@ -439,8 +442,14 @@ namespace GUI
             m_statusLabel->setText(QStringLiteral("无法写入文件：%1").arg(path));
             return;
         }
-        file.write(QJsonDocument(obj).toJson(QJsonDocument::Indented));
+        const QByteArray payload = QJsonDocument(obj).toJson(QJsonDocument::Indented);
+        const qint64 written = file.write(payload);
         file.close();
+        if (written != payload.size())
+        {
+            m_statusLabel->setText(QStringLiteral("写入参数文件未完成：%1").arg(path));
+            return;
+        }
 
         pushToRunTimeSetting(p);
         refreshLoadButtonState();
@@ -453,32 +462,64 @@ namespace GUI
 
     void BeamParameterPage::onLoadParams()
     {
-        QFile file(paramsFilePath());
-        if (!file.open(QIODevice::ReadOnly))
+        QByteArray raw;
         {
-            m_statusLabel->setText(QStringLiteral("未找到已保存的参数文件。"));
-            refreshLoadButtonState();
-            return;
+            QFile file(paramsFilePath());
+            if (!file.open(QIODevice::ReadOnly))
+            {
+                m_statusLabel->setText(QStringLiteral("未找到已保存的参数文件。"));
+                refreshLoadButtonState();
+                return;
+            }
+            raw = file.readAll();
+            file.close();
         }
-        const QJsonDocument doc = QJsonDocument::fromJson(file.readAll());
-        if (!doc.isObject())
+
+        QJsonParseError parseError{};
+        const QJsonDocument doc = QJsonDocument::fromJson(raw, &parseError);
+        if (parseError.error != QJsonParseError::NoError || !doc.isObject())
         {
             m_statusLabel->setText(QStringLiteral("参数文件格式无效，请检查 WorkDir/beam_params.json。"));
             return;
         }
 
         const QJsonObject obj = doc.object();
+        QStringList invalidFields;
+        auto readJsonPositive = [&](const QString& key, const QString& label, double& out) {
+            if (!obj.contains(key))
+            {
+                invalidFields << QStringLiteral("%1（缺失）").arg(label);
+                return;
+            }
+            const QJsonValue val = obj.value(key);
+            if (!val.isDouble())
+            {
+                invalidFields << QStringLiteral("%1（非数值）").arg(label);
+                return;
+            }
+            const double num = val.toDouble();
+            if (!std::isfinite(num) || num <= 0.0)
+            {
+                invalidFields << QStringLiteral("%1（须为正数）").arg(label);
+                return;
+            }
+            out = num;
+        };
+
         Beam::Input loaded;
-        const double jL = obj.value(QStringLiteral("L_mm")).toDouble(0.0);
-        const double jB = obj.value(QStringLiteral("b_mm")).toDouble(0.0);
-        const double jH = obj.value(QStringLiteral("h_mm")).toDouble(0.0);
-        const double jE = obj.value(QStringLiteral("E_MPa")).toDouble(0.0);
-        const double jLim = obj.value(QStringLiteral("limit_mm")).toDouble(0.0);
-        if (jL > 0.0) loaded.L_mm = jL;
-        if (jB > 0.0) loaded.original.b_mm = jB;
-        if (jH > 0.0) loaded.original.h_mm = jH;
-        if (jE > 0.0) loaded.E_MPa = jE;
-        if (jLim > 0.0) loaded.limit_mm = jLim;
+        readJsonPositive(QStringLiteral("L_mm"), QStringLiteral("跨度 L"), loaded.L_mm);
+        readJsonPositive(QStringLiteral("b_mm"), QStringLiteral("原宽 b"), loaded.original.b_mm);
+        readJsonPositive(QStringLiteral("h_mm"), QStringLiteral("原高 h"), loaded.original.h_mm);
+        readJsonPositive(QStringLiteral("E_MPa"), QStringLiteral("模量 E"), loaded.E_MPa);
+        readJsonPositive(QStringLiteral("limit_mm"), QStringLiteral("挠度限值"), loaded.limit_mm);
+
+        if (!invalidFields.isEmpty())
+        {
+            m_statusLabel->setText(
+                QStringLiteral("读取失败，参数文件存在无效字段：%1。当前界面参数未改动。")
+                    .arg(invalidFields.join(QStringLiteral("、"))));
+            return;
+        }
 
         setFromInput(loaded);
         emit parametersChanged();
@@ -519,8 +560,8 @@ namespace GUI
             return;
         }
 
-        double dims[] = { p.L_mm, p.b_mm, p.h_mm };
-        double base[] = { 0.0, -p.b_mm / 2.0, -p.h_mm / 2.0 };
+        std::array<double, 3> dims{ p.L_mm, p.b_mm, p.h_mm };
+        std::array<double, 3> base{ 0.0, -p.b_mm / 2.0, -p.h_mm / 2.0 };
         using Box = Interface::FITKAbsGeoModelBox;
 
         Box* existing = (m_originalBeamCmdId > 0)
@@ -533,8 +574,8 @@ namespace GUI
 
         if (existing)
         {
-            existing->setPoint1(base);
-            existing->setLength(dims);
+            existing->setPoint1(base.data());
+            existing->setLength(dims.data());
             if (!existing->update() || !existing->getShapeAgent())
             {
                 m_statusLabel->setText(QStringLiteral("原梁实体更新失败，请检查尺寸。"));
@@ -555,8 +596,8 @@ namespace GUI
                 m_statusLabel->setText(QStringLiteral("无法创建矩形梁实体。"));
                 return;
             }
-            box->setPoint1(base);
-            box->setLength(dims);
+            box->setPoint1(base.data());
+            box->setLength(dims.data());
             if (!box->update() || !box->getShapeAgent())
             {
                 m_statusLabel->setText(QStringLiteral("原梁实体生成失败，请检查尺寸。"));
