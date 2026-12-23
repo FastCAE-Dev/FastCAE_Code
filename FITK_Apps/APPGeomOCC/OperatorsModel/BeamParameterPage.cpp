@@ -168,7 +168,7 @@ namespace GUI
 
         auto* divider = new QFrame;
         divider->setFixedHeight(1);
-        divider->setStyleSheet("background:#bfe5d9;");
+        divider->setStyleSheet("background:#D0D0D0;");
         contentLayout->addWidget(divider);
 
         auto* metricsGrid = new QGridLayout;
@@ -229,7 +229,7 @@ namespace GUI
         m_statusLabel->setObjectName("paramMessage");
         m_statusLabel->setWordWrap(true);
         m_statusLabel->setTextFormat(Qt::PlainText);
-        m_statusLabel->setStyleSheet("color:#415866; padding:3px;");
+        m_statusLabel->setStyleSheet("color:#555555; padding:3px;");
         root->addWidget(m_statusLabel);
 
         // 连接输入信号
@@ -331,8 +331,8 @@ namespace GUI
         if (!parseParams(p, error))
         {
             m_cardFrame->setStyleSheet(
-                "QFrame#paramCard { background:#fdecec; border-radius:5px; }"
-                "QFrame#paramCard QLabel { color:#9c2222; background:transparent; font-weight:600; }");
+                "QFrame#paramCard { background:#F0F0F0; border-radius:5px; }"
+                "QFrame#paramCard QLabel { color:#444444; background:transparent; font-weight:600; }");
             m_cardContent->hide();
             m_cardError->setText(QStringLiteral("输入待修正：%1").arg(error));
             m_cardError->show();
@@ -356,8 +356,8 @@ namespace GUI
         }
 
         m_cardFrame->setStyleSheet(
-            "QFrame#paramCard { background:#e1f5ee; border-radius:5px; }"
-            "QFrame#paramCard QLabel { color:#07594c; background:transparent; }");
+            "QFrame#paramCard { background:#E7E7E7; border-radius:5px; }"
+            "QFrame#paramCard QLabel { color:#303030; background:transparent; }");
         m_cardError->hide();
         m_cardContent->show();
 

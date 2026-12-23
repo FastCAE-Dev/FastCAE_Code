@@ -24,7 +24,7 @@ namespace GUI
             "QWidget#beamLoadEditor, QWidget#beamLoadEditor QWidget {font: 14px 'Microsoft YaHei UI';}"
             "QWidget#beamLoadEditor QPushButton {padding: 3px 8px; min-height: 22px;}"
             "QWidget#beamLoadEditor QLineEdit, QWidget#beamLoadEditor QComboBox {min-height: 26px;}"
-            "QWidget#beamLoadEditor QLabel#loadHint {color:#415866; background:#e9f0f4; padding:7px;}");
+            "QWidget#beamLoadEditor QLabel#loadHint {color:#555555; background:#F0F0F0; padding:7px;}");
         auto* layout = new QVBoxLayout(this);
         layout->setContentsMargins(0, 0, 0, 0);
         auto* bar = new QHBoxLayout;
@@ -184,7 +184,7 @@ namespace GUI
         const int i = selector->currentIndex();
         Beam::LoadCase c;
         const QString error = i < 0 ? QString("请新增工况。") : validate(i, c);
-        status->setStyleSheet(error.isEmpty() ? "color:#176c61" : "color:#b53e24");
+        status->setStyleSheet(error.isEmpty() ? "color:#444444" : "color:#555555");
         if (!error.isEmpty()) {
             status->setText(error);
             return;
