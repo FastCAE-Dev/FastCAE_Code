@@ -53,6 +53,7 @@
     "FITK_Component/FITKGeoOCCIOHDF5",
     "FITK_Component/FITKHttpPythonDriver",
     "FITK_Component/FITKOCCGraphAdaptor",
+    "FITK_Component/FITKPlotWindow",
     "FITK_Component/FITKRenderWindowOCC",
     "FITK_Component/FITKWidget",
     "FITK_Interface/FITKInterfaceGeoIOHDF5",

@@ -48,9 +48,31 @@ namespace Beam
                 if (result.rows.back().peak_mm > result.peak().peak_mm)
                     result.worst = static_cast<int>(result.rows.size()) - 1;
             }
-            result.passes = result.peak().peak_mm <= in.limit_mm + 1.e-8;
+            result.passes = withinLimit(result.peak().peak_mm, in.limit_mm);
             return result;
         }
+    }
+
+    Station atPosition(double L, double E, Section s, LoadCase load, double x)
+    {
+        if (!std::isfinite(x) || x < 0. || x > L) throw std::out_of_range("Station outside span");
+        // Evaluate each point load on the appropriate side of the cut.
+        // u and v measure the distances from the cut and force to opposite ends.
+        double deflection = 0., moment = 0.;
+        auto addForce = [&](double a, double force) {
+            const double u = x <= a ? x : L - x;
+            const double v = x <= a ? L - a : a;
+            const double m = force * (v / L) * u;
+            moment += m;
+            deflection += m * ((L - v) * (L + v) - u * u) / (6. * E * s.inertia());
+        };
+        if (load.symmetricPair)
+        {
+            addForce(load.x_mm, load.P_N / 2.);
+            addForce(L - load.x_mm, load.P_N / 2.);
+        }
+        else addForce(load.x_mm, load.P_N);
+        return {deflection, moment, moment * s.h_mm / (2. * s.inertia())};
     }
 
     Result recommend(const Input& in)

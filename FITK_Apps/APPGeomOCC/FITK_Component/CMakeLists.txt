@@ -1,6 +1,7 @@
 add_subdirectory(FITKWidget)
 add_subdirectory(FITKCompMessageWidget)
 add_subdirectory(FITKGeoCompOCC)
+add_subdirectory(FITKPlotWindow)
 add_subdirectory(FITKRenderWindowOCC)
 add_subdirectory(FITKOCCGraphAdaptor)
 add_subdirectory(FITKGeoOCCIOHDF5)
@@ -13,6 +14,7 @@ if(CMAKE_GENERATOR MATCHES "Visual Studio")
         FITKWidget
         FITKCompMessageWidget
         FITKGeoCompOCC
+        FITKPlotWindow
         FITKRenderWindowOCC
         FITKOCCGraphAdaptor
         FITKGeoOCCIOHDF5
