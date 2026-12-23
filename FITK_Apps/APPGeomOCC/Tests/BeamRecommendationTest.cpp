@@ -64,8 +64,45 @@ int main()
     in.cases = {{1500, 0}};
     near(Beam::recommend(in).original.peak().peak_mm, 0);
     in.cases = {{1000, 600}};
+    // Compare the continuous profiles to the independent critical values.
+    for (Beam::LoadCase load : {Beam::LoadCase{1500, 600}, {1500, 300}, {1500, 900},
+                               {1500, 300, true}, {1500, 0}, {1500, 1200}, {1500, 600, true}})
+    {
+        in.cases = {load};
+        const auto batch = Beam::recommend(in);
+        for (const auto& check : batch.ranked)
+        {
+            auto station = [&](double x) {
+                return Beam::atPosition(in.L_mm, in.E_MPa, check.section, load, x);
+            };
+            const auto& response = check.peak();
+            near(station(0).deflection_mm, 0.);
+            near(station(1200).moment_Nmm, 0.);
+            near(station(600).deflection_mm, response.center_mm);
+            near(station(response.peak_x_mm).deflection_mm, response.peak_mm);
+            near(station(load.x_mm).moment_Nmm, response.moment_Nmm);
+            near(station(load.x_mm).stress_MPa, response.stress_MPa);
+            if (load.symmetricPair) near(station(600).moment_Nmm, response.moment_Nmm);
+            for (int x = 0; x <= 1200; x += 7)
+            {
+                const auto p = station(x);
+                require(p.deflection_mm <= response.peak_mm + 1.e-8, "Curve exceeds peak");
+                auto mirror = load;
+                if (!load.symmetricPair) mirror.x_mm = in.L_mm - load.x_mm;
+                near(Beam::atPosition(in.L_mm, in.E_MPa, check.section, mirror, in.L_mm - x).deflection_mm,
+                     p.deflection_mm);
+            }
+        }
+    }
+    in.cases = {{1000, 600}};
     in.limit_mm = .576;
     require(Beam::recommend(in).original.passes, "Equality");
+    in.limit_mm = .575999995;
+    r = Beam::recommend(in);
+    require(r.original.passes && Beam::marginMm(r.original.peak().peak_mm, in.limit_mm) == 0.,
+            "Accepted tolerance must not produce a negative margin");
+    require(Beam::marginMm(.576, .57599998) < 0., "Do not hide an actual violation");
+    near(Beam::marginMm(.5, .6), .1);
     in.limit_mm = .5759;
     require(!Beam::recommend(in).original.passes, "Do not round");
     in.cases.push_back({1500, 600});
