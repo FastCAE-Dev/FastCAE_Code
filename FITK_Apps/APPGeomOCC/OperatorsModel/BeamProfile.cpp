@@ -16,7 +16,7 @@
 
 namespace
 {
-    const QColor ink("#17394b"), teal("#00796f"), orange("#b64919");
+    const QColor ink("#333333"), curveColor("#555555"), annotation("#111111");
     QString fmt(double v, int digits = 6) { return QString::number(v, 'g', digits); }
 
     // Markers belong to the native plot. The FITK manager owns the curves.
@@ -43,7 +43,7 @@ namespace GUI
         layout->setSpacing(4);
         caption = new QLabel;
         caption->setAlignment(Qt::AlignCenter);
-        caption->setStyleSheet("color:#17394b;");
+        caption->setStyleSheet("color:#333333;");
         layout->addWidget(caption);
 
         chart = new Plot::FITKXYPlotWindow(this);
@@ -66,7 +66,7 @@ namespace GUI
             plot->setAxisMaxMinor(axis, 0);
         }
         for (auto* item : plot->itemList(QwtPlotItem::Rtti_PlotGrid))
-            static_cast<QwtPlotGrid*>(item)->setPen(QPen(QColor("#cedde4"), 1, Qt::DashLine));
+            static_cast<QwtPlotGrid*>(item)->setPen(QPen(QColor("#D6D6D6"), 1, Qt::DashLine));
         auto* canvas = plot->canvas();
         canvas->setObjectName("beamPlotCanvas");
         canvas->setStyleSheet("background:white; border:0;");
@@ -130,7 +130,7 @@ namespace GUI
         const bool bending = metric == Deflection;
         const double peak = bending ? response.peak_mm :
             metric == Moment ? response.moment_Nmm : response.stress_MPa;
-        const QColor stroke = bending && !Beam::withinLimit(peak, limit) ? orange : teal;
+        const QColor stroke = bending && !Beam::withinLimit(peak, limit) ? annotation : curveColor;
         const bool drawLimit = bending && (peak == 0. || limit <= 2. * peak);
         plotMax = drawLimit ? (std::max)(limit, peak) : (peak > 0. ? peak : 1.);
         const double scale = plotMax;
@@ -174,16 +174,16 @@ namespace GUI
             manager->appendGraphObj(line);
         };
         reference("梁轴线", 0., ink, Qt::SolidLine);
-        if (drawLimit) reference("挠度限值", limit, orange, Qt::DashLine);
+        if (drawLimit) reference("挠度限值", limit, annotation, Qt::DashLine);
 
         for (double x : {0., span})
             marker(plot, x, .06 * scale, QwtSymbol::UTriangle, Qt::white, ink);
-        marker(plot, load.x_mm, -.07 * scale, QwtSymbol::DTriangle, orange, orange);
+        marker(plot, load.x_mm, -.07 * scale, QwtSymbol::DTriangle, annotation, annotation);
         if (load.symmetricPair && load.x_mm < span / 2.)
-            marker(plot, span - load.x_mm, -.07 * scale, QwtSymbol::DTriangle, orange, orange);
+            marker(plot, span - load.x_mm, -.07 * scale, QwtSymbol::DTriangle, annotation, annotation);
         point = marker(plot, 0., 0., QwtSymbol::Ellipse, stroke, Qt::white);
         point->setLineStyle(QwtPlotMarker::VLine);
-        point->setLinePen(QPen(QColor("#698390"), 1, Qt::DashLine));
+        point->setLinePen(QPen(QColor("#888888"), 1, Qt::DashLine));
         chart->getPlotProperty()->setAxisName("距左端 (mm)", title);
         for (const auto axis : {QwtPlot::xBottom, QwtPlot::yLeft})
         {

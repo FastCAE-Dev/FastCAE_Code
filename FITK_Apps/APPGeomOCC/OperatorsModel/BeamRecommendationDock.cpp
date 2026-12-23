@@ -86,8 +86,8 @@ namespace
             item->setToolTip(values[col]);
             if (highlight)
             {
-                item->setBackground(QColor("#dcf5ef"));
-                item->setForeground(QColor("#07594c"));
+                item->setBackground(QColor("#E7E7E7"));
+                item->setForeground(QColor("#303030"));
             }
             t->setItem(row, col, item);
         }
@@ -210,16 +210,13 @@ namespace GUI
         setWidget(content);
         content->setStyleSheet(
             "QWidget { font-family: 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif; }"
-            "QTabBar::tab {padding:8px 5px; background:#e7edef; color:#354c56; border-bottom:2px solid transparent;}"
-            "QTabBar::tab:selected {background:#ffffff; color:#076861; border-bottom-color:#087b72; font-weight:bold;}"
-            "QTabBar::tab:hover:!selected {background:#d9e9e9;}"
+            "QTabBar::tab {padding:8px 5px; background:#ECECEC; color:#333333; border-bottom:2px solid transparent;}"
+            "QTabBar::tab:selected {background:#ffffff; color:#222222; border-bottom-color:#777777; font-weight:bold;}"
+            "QTabBar::tab:hover:!selected {background:#E2E2E2;}"
             "QLabel#heading {font-weight:600; padding-top:3px;}"
-            "QLabel#hint, QLabel#rule {color:#415866; padding:6px; background:#e9f0f4; border-radius:4px;}"
-            "QLineEdit {padding:4px; min-width:64px;} QTableWidget {selection-background-color:#cfeae9;selection-color:#113d41;}"
+            "QLabel#hint, QLabel#rule {color:#555555; padding:6px; background:#F0F0F0; border-radius:4px;}"
+            "QLineEdit {padding:4px; min-width:64px;} QTableWidget {selection-background-color:#DADADA;selection-color:#222222;}"
             "QPushButton {padding:5px 10px;}"
-            "QPushButton#go:enabled, QPushButton#makeBeam:enabled, QPushButton#makeOriginalBeam:enabled {background:#096b70;"
-            "color:white; border:1px solid #09575c; border-radius:4px; font-weight:bold; padding:8px;}"
-            "QPushButton#go:enabled:hover, QPushButton#makeBeam:enabled:hover, QPushButton#makeOriginalBeam:enabled:hover {background:#07575a;}"
             "QLabel#summary {padding:12px; border-radius:5px; font-size:15px; font-weight:bold;}"
             "QLabel#details {padding:4px;} QLabel#message {padding:3px;}");
         auto* layout = new QVBoxLayout(content);
@@ -339,7 +336,7 @@ namespace GUI
         verdict = textBlock("resultVerdict");
         body->addWidget(verdict);
         originalComparison = textBlock("originalComparison");
-        originalComparison->setStyleSheet("background:white; color:#203e52; padding:6px; border-radius:4px;");
+        originalComparison->setStyleSheet("background:white; color:#333333; padding:6px; border-radius:4px;");
         body->addWidget(originalComparison);
         auto* picks = new QHBoxLayout;
         sectionChoice = new QComboBox;
@@ -390,9 +387,9 @@ namespace GUI
         results->addStretch();
         resultBody->setStyleSheet(
             "QWidget#profileCard {background:white; border-radius:5px;}"
-            "QLabel#heading {color:#17394b;}"
-            "QLabel#profileHint {color:#506779; padding:0 0 5px;}"
-            "QLabel#details {background:white; color:#203e52; padding:8px; border-radius:4px;}"
+            "QLabel#heading {color:#333333;}"
+            "QLabel#profileHint {color:#666666; padding:0 0 5px;}"
+            "QLabel#details {background:white; color:#333333; padding:8px; border-radius:4px;}"
             "QComboBox {padding:4px 6px;}"
             "QLabel#caseStats {padding:6px; font-weight:bold; border-radius:3px;}");
         connect(sectionChoice, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
@@ -540,8 +537,8 @@ namespace GUI
         const auto passed = std::count_if(result.ranked.begin(), result.ranked.end(),
                                           [](const Beam::Check& c) { return c.passes; });
         verdict->setStyleSheet(best
-            ? "background:#dff4ed; color:#07594c; padding:10px; font-weight:bold; border-radius:5px;"
-            : "background:#fff0df; color:#923c13; padding:10px; font-weight:bold; border-radius:5px;");
+            ? "background:#E7E7E7; color:#303030; padding:10px; font-weight:bold; border-radius:5px;"
+            : "background:#F0F0F0; color:#444444; padding:10px; font-weight:bold; border-radius:5px;");
         verdict->setText(best
             ? QString("推荐  %1 × %2 mm    ·    %3 / %4 个截面合格\n最不利工况 %5    ·    最大挠度 %6 mm")
                   .arg(number(input.L_mm), sizeText(best->section)).arg(int(passed)).arg(int(result.ranked.size()))
@@ -560,14 +557,14 @@ namespace GUI
             summary->setText(QString("推荐   %1 × %2 mm\n截面积 %3 mm²   ·   最大挠度 %4 mm")
                 .arg(number(input.L_mm), sizeText(best->section), number(best->section.area()),
                      mm(best->peak().peak_mm)));
-            summary->setStyleSheet("background:#e1f5ee;color:#07594c;");
+            summary->setStyleSheet("background:#E7E7E7;color:#303030;");
             message->setText("已按全部工况筛选。建模使用标为“推荐”的截面。");
             create->setEnabled(true);
         }
         else
         {
             summary->setText("没有满足挠度限值的候选截面");
-            summary->setStyleSheet("background:#fff1db;color:#8a4310;");
+            summary->setStyleSheet("background:#F0F0F0;color:#444444;");
             message->setText("请增加候选截面或调整工况后重新计算。");
         }
         {
@@ -606,7 +603,7 @@ namespace GUI
                 fillRow(responses, {loads->caseName(i), mm(r.peak_mm),
                                     r.peak_mm == 0. ? "—" : number(r.peak_x_mm),                                    mm(Beam::marginMm(r.peak_mm, input.limit_mm))}, i == check.worst);
                 if (!Beam::withinLimit(r.peak_mm, input.limit_mm))
-                    responses->item(i, 3)->setForeground(QColor("#b64919"));
+                    responses->item(i, 3)->setForeground(QColor("#555555"));
             }
             responses->setCurrentCell(check.worst, 0);
         }
@@ -616,7 +613,7 @@ namespace GUI
         const auto& r = check.rows[i];
         profile->setCase(input, check, i);
         const bool pass = Beam::withinLimit(r.peak_mm, input.limit_mm);
-        caseStats->setStyleSheet(pass ? "background:#dff4ed;color:#07594c;" : "background:#fff0df;color:#923c13;");
+        caseStats->setStyleSheet(pass ? "background:#E7E7E7;color:#303030;" : "background:#F0F0F0;color:#444444;");
         caseStats->setText(QString("挠度%1   ·   峰值 %2 mm   ·   %3 %4 mm")
             .arg(pass ? "满足" : "超限", mm(r.peak_mm), pass ? "裕量" : "超出",
                  mm(std::abs(Beam::marginMm(r.peak_mm, input.limit_mm)))));

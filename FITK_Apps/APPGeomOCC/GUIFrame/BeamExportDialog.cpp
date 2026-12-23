@@ -193,8 +193,8 @@ namespace GUI
 
     void BeamExportDialog::showMessage(const QString &text, bool error)
     {
-        m_Ui->labelMessage->setStyleSheet(error ? QStringLiteral("color:#c0392b;")
-                                                : QStringLiteral("color:#1e8449;"));
+        m_Ui->labelMessage->setStyleSheet(error ? QStringLiteral("color:#333333;")
+                                                : QStringLiteral("color:#555555;"));
         m_Ui->labelMessage->setText(text);
     }
 
