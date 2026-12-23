@@ -2,7 +2,7 @@ TEMPLATE    =   lib
 CONFIG      +=  c++11
 CONFIG      +=  qt
 TARGET      =   OperatorsModel
-QT          +=  core widgets gui
+QT          +=  core widgets gui concurrent
 DEFINES     += OperatorsModel_API
 
 win32{

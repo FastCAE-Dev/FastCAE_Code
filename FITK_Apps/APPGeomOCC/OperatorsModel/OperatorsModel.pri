@@ -5,6 +5,8 @@ HEADERS += \
     $$PWD/BeamParameterPage.h \
     $$PWD/BeamRecommendation.h \
     $$PWD/BeamRecommendationDock.h \
+    $$PWD/BeamSolver.h \
+    $$PWD/BeamSolverPage.h \
     $$PWD/OperCreateGeoManagerBase.h \
     $$PWD/OperUndoRedo.h \
     $$PWD/OperImportManager.h \
@@ -40,6 +42,8 @@ SOURCES += \
     $$PWD/BeamParameterPage.cpp \
     $$PWD/BeamRecommendation.cpp \
     $$PWD/BeamRecommendationDock.cpp \
+    $$PWD/BeamSolver.cpp \
+    $$PWD/BeamSolverPage.cpp \
     $$PWD/OperCreateGeoManagerBase.cpp \
     $$PWD/OperUndoRedo.cpp \
     $$PWD/OperImportManager.cpp \

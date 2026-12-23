@@ -6,7 +6,7 @@ set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
 set(CMAKE_AUTOUIC ON)
 
-find_package(Qt5 COMPONENTS Core Gui Widgets REQUIRED)
+find_package(Qt5 COMPONENTS Core Gui Widgets Concurrent REQUIRED)
 
 add_library(${PROJECT_NAME} SHARED)
 
@@ -17,6 +17,8 @@ set(HEADERS_LIST
     ${CMAKE_CURRENT_SOURCE_DIR}/BeamParameterPage.h
     ${CMAKE_CURRENT_SOURCE_DIR}/BeamRecommendation.h
     ${CMAKE_CURRENT_SOURCE_DIR}/BeamRecommendationDock.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/BeamSolver.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/BeamSolverPage.h
     ${CMAKE_CURRENT_SOURCE_DIR}/OperBoolManager.h
     ${CMAKE_CURRENT_SOURCE_DIR}/OperComponentManager.h
     ${CMAKE_CURRENT_SOURCE_DIR}/OperCompoundManager.h
@@ -52,6 +54,8 @@ set(SOURCES_LIST
     ${CMAKE_CURRENT_SOURCE_DIR}/BeamParameterPage.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/BeamRecommendation.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/BeamRecommendationDock.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/BeamSolver.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/BeamSolverPage.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/OperBoolManager.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/OperComponentManager.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/OperCompoundManager.cpp
@@ -143,6 +147,7 @@ target_link_libraries(${PROJECT_NAME}
         Qt5::Core
         Qt5::Widgets
         Qt5::Gui
+        Qt5::Concurrent
 )
 
 link_fitk_library_om(${PROJECT_NAME} FITKCore)

@@ -1,5 +1,7 @@
 #include "BeamRecommendationDock.h"
 #include "BeamParameterPage.h"
+#include "BeamSolverPage.h"
+#include "FITK_Kernel/FITKAppFramework/FITKRunTimeSetting.h"
 
 #include "OperManagerBase.h"
 #include "FITK_Kernel/FITKAppFramework/FITKAppFramework.h"
@@ -124,6 +126,24 @@ namespace
         try { return readNumber(item ? item->text() : QString(), name, allowZero); }
         catch (const QString&) { t->setCurrentCell(row, col); throw; }
     }
+
+    // 检查本次计算对应的原梁是否存在，且与输入框中的几何尺寸一致。
+    Interface::FITKAbsGeoModelBox* checkOriginalBeam(const Beam::Input& in)
+    {
+        auto* setting = FITKGLODATA ? FITKGLODATA->getRunTimeSetting() : nullptr;
+        auto* list = FITKGLODATA ? FITKGLODATA->getGeometryData<Interface::FITKGeoCommandList>() : nullptr;
+        const int id = setting ? setting->getValueT<int>("Beam/original_cmd_id") : -1;
+        auto* box = (list && id > 0)
+            ? dynamic_cast<Interface::FITKAbsGeoModelBox*>(list->getDataByID(id)) : nullptr;
+        if (!box || !box->getShapeAgent())
+            throw QString("请先在参数设置页生成原梁模型。");
+        double size[3] = {};
+        box->getLength(size);
+        if (!qFuzzyCompare(size[0], in.L_mm) || !qFuzzyCompare(size[1], in.original.b_mm)
+            || !qFuzzyCompare(size[2], in.original.h_mm))
+            throw QString("尺寸已改变，请先在参数设置页更新原梁模型。");
+        return box;
+    }
 }
 
 namespace GUI
@@ -174,7 +194,6 @@ namespace GUI
             layout->addWidget(note);
             layout->addStretch();
         };
-        pending(solver, "求解计算尚未接入", "当前可在“尺寸推荐”中使用简支梁解析公式进行截面初筛。");
         pending(report, "报告导出尚未接入", "可在“结果展示”中查看和复制本次推荐的详细参数。");
 
         paramPage = new BeamParameterPage(parent, this);
@@ -225,6 +244,22 @@ namespace GUI
         note->setText("双击数值编辑。双堆均分总力，填写左堆位置，右堆按跨中对称。");
         loadPage->addWidget(note);
         loadPage->addStretch();
+
+        // 创建页面时只保存读取方法。用户点击求解时才读取并校验输入。
+        solverPage = new BeamSolverPage([this] {
+            const auto data = readBeamInput();
+            auto* box = checkOriginalBeam(data);
+            connect(box, &QObject::destroyed, solverPage, &BeamSolverPage::invalidate, Qt::UniqueConnection);
+            return data;
+        });
+        solver->addWidget(solverPage);
+        solver->addStretch();
+
+        connect(paramPage, &BeamParameterPage::parametersChanged, solverPage, &BeamSolverPage::invalidate);
+        connect(loads, &QTableWidget::cellChanged, solverPage, &BeamSolverPage::invalidate);
+        connect(loads->model(), &QAbstractItemModel::rowsInserted, solverPage, &BeamSolverPage::invalidate);
+        connect(loads->model(), &QAbstractItemModel::rowsRemoved, solverPage, &BeamSolverPage::invalidate);
+
         editor(recommend, "候选截面", sections, "addSection", [this] {
             addSection({width->text().toDouble(), height->text().toDouble()});
         });
@@ -285,6 +320,8 @@ namespace GUI
         loads->setCellWidget(loads->rowCount() - 1, 2, kind);
         connect(kind, QOverload<int>::of(&QComboBox::currentIndexChanged),
                 this, &BeamRecommendationDock::invalidate);
+        connect(kind, QOverload<int>::of(&QComboBox::currentIndexChanged),
+                solverPage, &BeamSolverPage::invalidate);
     }
 
     void BeamRecommendationDock::addSection(Beam::Section section)
@@ -294,6 +331,7 @@ namespace GUI
 
     void BeamRecommendationDock::setInput(const Beam::Input& data)
     {
+        solverPage->invalidate();
         paramPage->setFromInput(data);
         loads->setRowCount(0);
         sections->setRowCount(0);
@@ -315,35 +353,41 @@ namespace GUI
         message->setText("请核对工况和候选尺寸后计算。");
     }
 
+    Beam::Input BeamRecommendationDock::readBeamInput()
+    {
+        Beam::Input next;
+        next.L_mm = readNumber(span->text(), "跨度 L");
+        next.original.b_mm = readNumber(width->text(), "原宽 b");
+        next.original.h_mm = readNumber(height->text(), "原高 h");
+        next.E_MPa = readNumber(modulus->text(), "弹性模量 E");
+        next.limit_mm = readNumber(limit->text(), "挠度限值");
+        if (!loads->rowCount()) throw QString("请在“载荷设置”中至少添加一个工况。");
+        for (int i = 0; i < loads->rowCount(); ++i)
+        {
+            const QString id = QString("“载荷设置”中工况 %1 的").arg(i + 1);
+            const double force = cell(loads, i, 0, id + "总力");
+            const double x = cell(loads, i, 1, id + "位置", true);
+            auto* combo = qobject_cast<QComboBox*>(loads->cellWidget(i, 2));
+            if (!combo) throw QString("请选择摆放方式。");
+            const bool pair = combo->currentIndex() == 1;
+            const double end = pair ? next.L_mm / 2. : next.L_mm;
+            if (x > end)
+            {
+                loads->setCurrentCell(i, 1);
+                throw id + "位置应在 0 至 " + number(end) + " mm 之间。";
+            }
+            next.cases.push_back({force, x, pair});
+        }
+        return next;
+    }
+
     void BeamRecommendationDock::calculate()
     {
         invalidate();
         try
         {
-            Beam::Input next;
-            next.L_mm = readNumber(span->text(), "跨度 L");
-            next.original.b_mm = readNumber(width->text(), "原宽 b");
-            next.original.h_mm = readNumber(height->text(), "原高 h");
-            next.E_MPa = readNumber(modulus->text(), "弹性模量 E");
-            next.limit_mm = readNumber(limit->text(), "挠度限值");
-            if (!loads->rowCount()) throw QString("请在“载荷设置”中至少添加一个工况。");
+            Beam::Input next = readBeamInput();
             if (!sections->rowCount()) throw QString("请至少添加一个候选截面。");
-            for (int i = 0; i < loads->rowCount(); ++i)
-            {
-                const QString id = QString("“载荷设置”中工况 %1 的").arg(i + 1);
-                const double force = cell(loads, i, 0, id + "总力");
-                const double x = cell(loads, i, 1, id + "位置", true);
-                auto* combo = qobject_cast<QComboBox*>(loads->cellWidget(i, 2));
-                if (!combo) throw QString("请选择摆放方式。");
-                const bool pair = combo->currentIndex() == 1;
-                const double end = pair ? next.L_mm / 2. : next.L_mm;
-                if (x > end)
-                {
-                    loads->setCurrentCell(i, 1);
-                    throw id + "位置应在 0 至 " + number(end) + " mm 之间。";
-                }
-                next.cases.push_back({force, x, pair});
-            }
             for (int i = 0; i < sections->rowCount(); ++i)
             {
                 const QString id = QString("候选 %1 的").arg(i + 1);
