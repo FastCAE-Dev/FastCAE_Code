@@ -25,6 +25,8 @@ namespace GUI
     private:
         void invalidate();
         void calculate();
+        void openReportDialog();
+        void refreshReportPage();
         void createGeometry();
         void showResults(bool changeSection);
         void addSection(Beam::Section section);
@@ -36,6 +38,8 @@ namespace GUI
         QTableWidget *sections, *ranking, *responses;
         QLabel *summary, *details, *message;
         QPushButton *create, *view, *startButton;
+        QLabel* reportHint{ nullptr };
+        QPushButton* exportReport{ nullptr };
         QWidget* resultBody;
         QLabel *verdict, *originalComparison, *caseStats, *emptyState;
         QComboBox *sectionChoice, *caseChoice;

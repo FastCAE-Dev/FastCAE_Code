@@ -15,6 +15,8 @@ BSD 3-Clause License. See the LICENSE file in the project root for details.
 #ifndef __BEAMANALYSISDATA_H__
 #define __BEAMANALYSISDATA_H__
 
+#include "GUIFrameAPI.h"
+
 #include <QDateTime>
 #include <QList>
 #include <QString>
@@ -133,7 +135,7 @@ namespace GUI
      * @brief  生成演示用样例数据。
      *         计算模块接入前，供导出功能单独联调；数值与功能点文档样例一致。
      */
-    BeamAnalysisData beamCreateDemoAnalysis();
+    GUIFRAMEAPI BeamAnalysisData beamCreateDemoAnalysis();
 
 }  // namespace GUI
 

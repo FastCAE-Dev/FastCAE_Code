@@ -15,6 +15,8 @@ BSD 3-Clause License. See the LICENSE file in the project root for details.
 #ifndef __BEAMEXPORTDIALOG_H__
 #define __BEAMEXPORTDIALOG_H__
 
+#include "GUIFrameAPI.h"
+
 #include <QDialog>
 
 #include "BeamAnalysisData.h"
@@ -26,7 +28,7 @@ namespace Ui
 
 namespace GUI
 {
-    class BeamExportDialog : public QDialog
+    class GUIFRAMEAPI BeamExportDialog : public QDialog
     {
         Q_OBJECT
 
