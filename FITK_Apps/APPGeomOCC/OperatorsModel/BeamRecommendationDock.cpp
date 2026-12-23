@@ -1,9 +1,10 @@
 #include "BeamRecommendationDock.h"
 #include "BeamParameterPage.h"
+#include "BeamSolverPage.h"
+#include "FITK_Kernel/FITKAppFramework/FITKRunTimeSetting.h"
 #include "GUIFrame/BeamAnalysisData.h"
 #include "GUIFrame/BeamExportDialog.h"
 #include "BeamProfile.h"
-#include <algorithm>
 
 #include "OperManagerBase.h"
 #include "FITK_Kernel/FITKAppFramework/FITKAppFramework.h"
@@ -132,6 +133,24 @@ namespace
         catch (const QString&) { t->setCurrentCell(row, col); throw; }
     }
 
+    // 检查本次计算对应的原梁是否存在，且与输入框中的几何尺寸一致。
+    Interface::FITKAbsGeoModelBox* checkOriginalBeam(const Beam::Input& in)
+    {
+        auto* setting = FITKGLODATA ? FITKGLODATA->getRunTimeSetting() : nullptr;
+        auto* list = FITKGLODATA ? FITKGLODATA->getGeometryData<Interface::FITKGeoCommandList>() : nullptr;
+        const int id = setting ? setting->getValueT<int>("Beam/original_cmd_id") : -1;
+        auto* box = (list && id > 0)
+            ? dynamic_cast<Interface::FITKAbsGeoModelBox*>(list->getDataByID(id)) : nullptr;
+        if (!box || !box->getShapeAgent())
+            throw QString("请先在参数设置页生成原梁模型。");
+        double size[3] = {};
+        box->getLength(size);
+        if (!qFuzzyCompare(size[0], in.L_mm) || !qFuzzyCompare(size[1], in.original.b_mm)
+            || !qFuzzyCompare(size[2], in.original.h_mm))
+            throw QString("尺寸已改变，请先在参数设置页更新原梁模型。");
+        return box;
+    }
+
     QString materialLabel(double E_MPa)
     {
         struct Preset { const char* label; double modulus; };
@@ -218,17 +237,6 @@ namespace GUI
         auto* results = page(tabs, "结果展示");
         auto* report = page(tabs, "报告导出");
 
-        auto pending = [](QVBoxLayout* layout, const QString& title, const QString& description) {
-            auto* label = textBlock("heading");
-            label->setText(title);
-            auto* note = textBlock("hint");
-            note->setText(description);
-            layout->addWidget(label);
-            layout->addWidget(note);
-            layout->addStretch();
-        };
-        pending(solver, "求解计算尚未接入", "当前可在“尺寸推荐”中使用简支梁解析公式进行截面初筛。");
-
         {
             auto* heading = textBlock("heading");
             heading->setText("分析报告");
@@ -254,10 +262,25 @@ namespace GUI
         height = paramPage->heightEdit();
         modulus = paramPage->modulusEdit();
         limit = paramPage->limitEdit();
-        connect(paramPage, &BeamParameterPage::parametersChanged, this, &BeamRecommendationDock::invalidate);
+
+        // 创建页面时只保存读取方法。用户点击求解时才读取并校验输入。
+        solverPage = new BeamSolverPage([this] {
+            const auto data = readBeamInput();
+            auto* box = checkOriginalBeam(data);
+            connect(box, &QObject::destroyed, solverPage, &BeamSolverPage::invalidate, Qt::UniqueConnection);
+            return data;
+        });
+        solver->addWidget(solverPage);
+        solver->addStretch();
+
+        auto inputsChanged = [this] {
+            solverPage->invalidate();
+            invalidate();
+        };
+        connect(paramPage, &BeamParameterPage::parametersChanged, this, inputsChanged);
         connect(paramPage, &BeamParameterPage::nextStepRequested, this, [this] { tabs->setCurrentIndex(Loads); });
 
-        loads = new BeamLoadWidget(span, [this] { invalidate(); });
+        loads = new BeamLoadWidget(span, inputsChanged);
         sections = table("candidateSections", {"宽度 b (mm)", "高度 h (mm)"}, 4, true);
         auto editor = [&](QVBoxLayout* target, const QString& title, QTableWidget* t, const char* key, auto insert) {
             auto* bar = new QHBoxLayout;
@@ -409,6 +432,7 @@ namespace GUI
 
     void BeamRecommendationDock::setInput(const Beam::Input& data)
     {
+        solverPage->invalidate();
         paramPage->setFromInput(data);
         loads->setCases(data.cases);
         sections->setRowCount(0);
@@ -473,18 +497,24 @@ namespace GUI
         dialog.exec();
     }
 
+    Beam::Input BeamRecommendationDock::readBeamInput()
+    {
+        Beam::Input next;
+        next.L_mm = readNumber(span->text(), "跨度 L");
+        next.original.b_mm = readNumber(width->text(), "原宽 b");
+        next.original.h_mm = readNumber(height->text(), "原高 h");
+        next.E_MPa = readNumber(modulus->text(), "弹性模量 E");
+        next.limit_mm = readNumber(limit->text(), "挠度限值");
+        next.cases = loads->readCases();
+        return next;
+    }
+
     void BeamRecommendationDock::calculate()
     {
         invalidate();
         try
         {
-            Beam::Input next;
-            next.L_mm = readNumber(span->text(), "跨度 L");
-            next.original.b_mm = readNumber(width->text(), "原宽 b");
-            next.original.h_mm = readNumber(height->text(), "原高 h");
-            next.E_MPa = readNumber(modulus->text(), "弹性模量 E");
-            next.limit_mm = readNumber(limit->text(), "挠度限值");
-            next.cases = loads->readCases();
+            Beam::Input next = readBeamInput();
             if (!sections->rowCount()) throw QString("请至少添加一个候选截面。");
             for (int i = 0; i < sections->rowCount(); ++i)
             {
