@@ -85,8 +85,8 @@ namespace GUI
         lines << QStringLiteral(
             "分析名称,模型名称,任务编号,分析时间,软件版本,"
             "横梁长度(mm),横梁宽度(mm),原始高度(mm),材料,弹性模量(MPa),允许下弯量(mm),"
-            "支撑方式,载荷类型,载荷(N),载荷方向,作用位置(mm),"
-            "候选高度(mm),下弯量(mm),判定,差额(mm),"
+            "支撑方式,载荷类型,载荷(N),载荷方向,作用位置(mm),峰值位置(mm),"
+            "候选高度(mm),截面角色,下弯量(mm),判定,数据来源,差额(mm),"
             "当前档推荐高度(mm),三档共同推荐高度(mm),推荐理由");
 
         QList<double> heights = data.candidateHeightsMm;
@@ -105,8 +105,8 @@ namespace GUI
 
             for (double height : heights)
             {
-                double deflection = 0.0;
-                if (!beamFindDeflection(data, loadValue, height, deflection))
+                BeamResultRow row;
+                if (!beamFindRow(data, loadValue, height, row))
                 {
                     error = QStringLiteral("缺少载荷 %1 N、高度 %2 mm 的结果，已拒绝导出。")
                                 .arg(load)
@@ -114,7 +114,9 @@ namespace GUI
                     return false;
                 }
 
-                const bool passed = beamWithinLimit(deflection, data.allowableDeflectionMm);
+                const double deflection = row.deflectionMm;
+                // 解析解的峰值位置取跨中；求解结果使用求解器返回的最大挠度节点位置。
+                const double peakX = row.peakXMm > 0.0 ? row.peakXMm : data.lengthMm / 2.0;
 
                 QStringList fields;
                 fields << data.analysisName
@@ -133,9 +135,12 @@ namespace GUI
                        << QString::number(load)
                        << data.loadDirection
                        << position
+                       << beamFormatSize(peakX)
                        << beamFormatSize(height)
+                       << (row.roleText.isEmpty() ? QStringLiteral("候选") : row.roleText)
                        << number6(deflection)
-                       << (passed ? QStringLiteral("满足") : QStringLiteral("不满足"))
+                       << (row.passed ? QStringLiteral("满足") : QStringLiteral("不满足"))
+                       << beamRowSourceText(row.source)
                        << differenceText(data.allowableDeflectionMm, deflection)
                        << heightText(recommended)
                        << heightText(commonHeight)

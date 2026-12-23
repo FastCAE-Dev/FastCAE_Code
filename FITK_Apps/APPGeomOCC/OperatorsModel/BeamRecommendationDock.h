@@ -1,7 +1,9 @@
 #pragma once
 
 #include "BeamRecommendation.h"
+#include "BeamSolver.h"
 #include <QDockWidget>
+#include <QVector>
 
 class QComboBox;
 class QLabel;
@@ -27,11 +29,32 @@ namespace GUI
         void invalidate();
         Beam::Input readBeamInput();
         void calculate();
-        void openReportDialog();
+        void openReportDialog(bool useSolverResults);
+        void startBatchSolve();
+        void solveNextTask();
+        void finishBatchSolve();
+        void resetSolveTasks();
         void refreshReportPage();
         void createGeometry();
         void showResults(bool changeSection);
         void addSection(Beam::Section section);
+
+        // 报告导出前的批量求解：候选截面 × 工况逐组调用求解器。
+        struct SolveTask
+        {
+            double bMm = 0.0;
+            double hMm = 0.0;
+            int caseIndex = 0;
+        };
+
+        QVector<SolveTask> solveTasks;
+        QVector<BeamSolver::Result> solveResults;
+        QVector<bool> solveOk;
+        int solveIndex{ 0 };
+        bool solving{ false };
+        bool cancelSolve{ false };
+        bool openAfterSolve{ false };
+        QString solveError;
 
         BeamSolverPage* solverPage{ nullptr };
         QTabWidget* tabs;
@@ -43,6 +66,8 @@ namespace GUI
         QPushButton *create, *view, *startButton;
         QLabel* reportHint{ nullptr };
         QPushButton* exportReport{ nullptr };
+        QPushButton* analyticReport{ nullptr };
+        QPushButton* cancelReport{ nullptr };
         QWidget* resultBody;
         QLabel *verdict, *originalComparison, *caseStats, *emptyState;
         QComboBox *sectionChoice, *caseChoice;

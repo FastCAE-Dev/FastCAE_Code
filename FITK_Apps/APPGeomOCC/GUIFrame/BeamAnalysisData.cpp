@@ -83,6 +83,25 @@ namespace GUI
         return false;
     }
 
+    bool beamFindRow(const BeamAnalysisData &data, double loadN, double heightMm, BeamResultRow &row)
+    {
+        for (const BeamResultRow &item : data.results)
+        {
+            if (sameValue(item.loadN, loadN) && sameValue(item.heightMm, heightMm))
+            {
+                row = item;
+                return true;
+            }
+        }
+        return false;
+    }
+
+    QString beamRowSourceText(BeamRowSource source)
+    {
+        return source == BeamRowSource::Solver ? QStringLiteral("OpenRadioss 求解")
+                                               : QStringLiteral("解析解");
+    }
+
     int beamRecommendedHeight(const BeamAnalysisData &data, double loadN)
     {
         QList<double> heights = data.candidateHeightsMm;
@@ -216,6 +235,12 @@ namespace GUI
                 row.loadN = static_cast<double>(load);
                 row.heightMm = height;
                 row.deflectionMm = deflection;
+                row.peakXMm = data.lengthMm / 2.0;
+                row.passed = beamWithinLimit(deflection, data.allowableDeflectionMm);
+                row.source = BeamRowSource::Analytic;
+                row.roleText = qFuzzyCompare(height, data.originHeightMm)
+                                   ? QStringLiteral("原梁（兼候选）")
+                                   : QStringLiteral("候选");
                 data.results.append(row);
             }
         }
