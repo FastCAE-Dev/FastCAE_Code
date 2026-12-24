@@ -24,6 +24,15 @@ BSD 3-Clause License. See the LICENSE file in the project root for details.
 namespace GUI
 {
     /**
+     * @brief  单组结果的数据来源。
+     */
+    enum class BeamRowSource
+    {
+        Analytic,
+        Solver
+    };
+
+    /**
      * @brief  单组计算结果：某个候选截面在某档载荷下的响应。
      */
     struct BeamResultRow
@@ -31,6 +40,11 @@ namespace GUI
         double loadN = 0.0;
         double heightMm = 0.0;
         double deflectionMm = 0.0;
+        double peakXMm = 0.0;    // 最大挠度所在位置
+        bool passed = false;     // 是否满足挠度限值
+        BeamRowSource source = BeamRowSource::Analytic;
+        // 截面角色：原梁、候选，或两者相同截面时的「原梁（兼候选）」。
+        QString roleText = QStringLiteral("候选");
     };
 
     /**
@@ -76,6 +90,14 @@ namespace GUI
         QList<double> candidateHeightsMm;
         QList<BeamResultRow> results;
         BeamJobState state = BeamJobState::NotRun;
+
+        // 数据来源统计，用于报告与界面说明。
+        int solvedRowCount = 0;
+
+        /**
+         * @brief  求解结果的组数。
+         */
+        int resultCount() const { return results.size(); }
     };
 
     /**
@@ -106,13 +128,24 @@ namespace GUI
     /**
      * @brief  是否满足允许下弯量，含 1e-8 mm 数值容差。
      */
-    bool beamWithinLimit(double deflectionMm, double allowableMm);
+    GUIFRAMEAPI bool beamWithinLimit(double deflectionMm, double allowableMm);
 
     /**
      * @brief  查询某档载荷某个候选高度的下弯量。
      * @return 找到返回 true
      */
     bool beamFindDeflection(const BeamAnalysisData &data, double loadN, double heightMm, double &deflectionMm);
+
+    /**
+     * @brief  查询某档载荷某个候选高度的完整结果行。
+     * @return 找到返回 true
+     */
+    bool beamFindRow(const BeamAnalysisData &data, double loadN, double heightMm, BeamResultRow &row);
+
+    /**
+     * @brief  数据来源的中文说明。
+     */
+    QString beamRowSourceText(BeamRowSource source);
 
     /**
      * @brief  当前载荷下满足要求的最小候选高度。

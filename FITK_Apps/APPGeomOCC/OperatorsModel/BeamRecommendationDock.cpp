@@ -16,7 +16,13 @@
 
 #include <QAction>
 #include <QComboBox>
+#include <QCoreApplication>
 #include <QDateTime>
+#include <QDir>
+#include <QFutureWatcher>
+#include <QSet>
+#include <QtConcurrent>
+#include <QRegularExpression>
 #include "BeamLoadWidget.h"
 #include <QGridLayout>
 #include <QHeaderView>
@@ -162,9 +168,25 @@ namespace
         return QStringLiteral("自定义材料（E=%1 MPa）").arg(QString::number(E_MPa, 'g', 6));
     }
 
+    // 批量求解的单项返回：成功时带结果，失败时带原因。
+    struct SolveOut
+    {
+        BeamSolver::Result data;
+        QString error;
+    };
+
+    QString reportRowKey(double b, double h, int caseIndex)
+    {
+        return QStringLiteral("%1|%2|%3")
+            .arg(QString::number(b, 'g', 12))
+            .arg(QString::number(h, 'g', 12))
+            .arg(caseIndex);
+    }
+
     // 把“尺寸推荐”页的输入与结果映射成导出模块使用的数据。
-    // 求解内核接入后，只需在此处替换 deflection 的来源，导出格式不变。
-    GUI::BeamAnalysisData buildAnalysis(const Beam::Input& in, const Beam::Result& res)
+    // solved 非空时，命中的组改用 OpenRadioss 求解值，其余保留解析解。
+    GUI::BeamAnalysisData buildAnalysis(const Beam::Input& in, const Beam::Result& res,
+                                        const QHash<QString, BeamSolver::Result>* solved)
     {
         GUI::BeamAnalysisData data;
         data.analysisName = QStringLiteral("横梁挠度校核");
@@ -184,15 +206,60 @@ namespace
         for (const auto& c : in.cases) data.loadValuesN.append(static_cast<int>(std::lround(c.P_N)));
         data.currentLoadIndex = 0;
 
-        auto append = [&data, &in](const Beam::Check& check)
+        // 原梁截面可能同时出现在候选列表中，此时标注为「原梁（兼候选）」。
+        bool originalInCandidates = false;
+        for (const auto& check : res.ranked)
         {
+            if (std::fabs(check.section.b_mm - in.original.b_mm) < 1e-9 &&
+                std::fabs(check.section.h_mm - in.original.h_mm) < 1e-9)
+            {
+                originalInCandidates = true;
+                break;
+            }
+        }
+
+        // 原梁截面可能同时出现在候选列表中，按截面去重，避免同一组数据写两遍。
+        QSet<QString> seenSections;
+        auto append = [&data, &in, solved, &seenSections, originalInCandidates](
+                          const Beam::Check& check, bool isOriginal)
+        {
+            const QString sectionKey = reportRowKey(check.section.b_mm, check.section.h_mm, -1);
+            if (seenSections.contains(sectionKey)) return;
+            seenSections.insert(sectionKey);
+
             data.candidateHeightsMm.append(check.section.h_mm);
             const int count = static_cast<int>(std::min(check.rows.size(), in.cases.size()));
             for (int i = 0; i < count; ++i)
-                data.results.append({ in.cases[i].P_N, check.section.h_mm, check.rows[i].peak_mm });
+            {
+                GUI::BeamResultRow row;
+                row.loadN = in.cases[i].P_N;
+                row.heightMm = check.section.h_mm;
+                row.deflectionMm = check.rows[i].peak_mm;
+                row.peakXMm = in.L_mm / 2.0;
+                row.passed = GUI::beamWithinLimit(row.deflectionMm, in.limit_mm);
+                row.source = GUI::BeamRowSource::Analytic;
+                if (isOriginal)
+                    row.roleText = originalInCandidates ? QStringLiteral("原梁（兼候选）")
+                                                        : QStringLiteral("原梁");
+
+                if (solved)
+                {
+                    const auto it = solved->constFind(
+                        reportRowKey(check.section.b_mm, check.section.h_mm, i));
+                    if (it != solved->constEnd())
+                    {
+                        row.deflectionMm = it->peakMm;
+                        row.peakXMm = it->peakXMm;
+                        row.passed = it->passes;
+                        row.source = GUI::BeamRowSource::Solver;
+                        ++data.solvedRowCount;
+                    }
+                }
+                data.results.append(row);
+            }
         };
-        append(res.original);
-        for (const auto& check : res.ranked) append(check);
+        append(res.original, true);
+        for (const auto& check : res.ranked) append(check, false);
         data.state = GUI::BeamJobState::Ready;
         return data;
     }
@@ -238,16 +305,29 @@ namespace GUI
             auto* heading = textBlock("heading");
             heading->setText("分析报告");
             auto* note = textBlock("hint");
-            note->setText("报告取自“尺寸推荐”的本次计算结果；未计算时仅预览示例格式，不允许导出。");
+            note->setText("报告取自“尺寸推荐”的本次计算结果。可直接用解析解导出，"
+                          "也可先用 OpenRadioss 逐组求解后再导出，报告中会标注每组数据来源。");
             reportHint = textBlock("hint");
             reportHint->setText("尚未计算。");
-            exportReport = new QPushButton("导出分析报告…");
+            exportReport = new QPushButton("用 OpenRadioss 求解并生成报告");
             exportReport->setObjectName("exportReport");
-            connect(exportReport, &QPushButton::clicked, this, &BeamRecommendationDock::openReportDialog);
+            analyticReport = new QPushButton("仅用解析解生成报告");
+            analyticReport->setObjectName("exportAnalytic");
+            cancelReport = new QPushButton("取消求解");
+            cancelReport->setObjectName("cancelSolve");
+            cancelReport->hide();
+            connect(exportReport, &QPushButton::clicked, this, [this] { openReportDialog(true); });
+            connect(analyticReport, &QPushButton::clicked, this, [this] { openReportDialog(false); });
+            connect(cancelReport, &QPushButton::clicked, this, [this] {
+                cancelSolve = true;
+                reportHint->setText("正在取消求解，已完成的结果会保留…");
+            });
             report->addWidget(heading);
             report->addWidget(note);
             report->addWidget(reportHint);
             report->addWidget(exportReport);
+            report->addWidget(analyticReport);
+            report->addWidget(cancelReport);
             report->addStretch();
         }
 
@@ -439,6 +519,16 @@ namespace GUI
 
     void BeamRecommendationDock::invalidate()
     {
+        // 参数或载荷变化后，已算结果与求解结果都不再可信。
+        if (solving)
+        {
+            cancelSolve = true;
+            openAfterSolve = false;
+        }
+        else
+        {
+            resetSolveTasks();
+        }
         result = {};
         resultBody->hide();
         emptyState->show();
@@ -463,6 +553,19 @@ namespace GUI
     void BeamRecommendationDock::refreshReportPage()
     {
         if (!reportHint || !exportReport) return;
+
+        if (solving)
+        {
+            exportReport->setEnabled(false);
+            analyticReport->setEnabled(false);
+            cancelReport->show();
+            return;
+        }
+
+        cancelReport->hide();
+        exportReport->setEnabled(true);
+        analyticReport->setEnabled(true);
+
         const bool ready = !result.ranked.empty() && !input.cases.empty();
         if (!ready)
         {
@@ -470,20 +573,37 @@ namespace GUI
             return;
         }
         const auto* best = result.best();
-        reportHint->setText(QString("本次分析：%1 个工况 · %2 个候选截面 · 原梁最大挠度 %3 mm%4")
+        QString text = QString("本次分析：%1 个工况 · %2 个候选截面 · 原梁最大挠度 %3 mm%4")
             .arg(static_cast<int>(input.cases.size()))
             .arg(static_cast<int>(result.ranked.size()))
             .arg(mm(result.original.peak().peak_mm))
             .arg(best ? QString(" · 推荐 %1（最大挠度 %2 mm）")
                             .arg(sizeText(best->section), mm(best->peak().peak_mm))
-                      : QString(" · 没有满足限值的候选截面")));
+                      : QString(" · 没有满足限值的候选截面"));
+
+        int ok = 0;
+        for (bool flag : solveOk) if (flag) ++ok;
+        if (ok > 0)
+            text += QString("\n上次求解：%1 / %2 组由 OpenRadioss 完成，报告将优先使用求解值。")
+                        .arg(ok).arg(solveTasks.size());
+        if (!solveError.isEmpty())
+            text += QString("\n求解异常：%1").arg(solveError);
+
+        reportHint->setText(text);
     }
 
-    void BeamRecommendationDock::openReportDialog()
+    void BeamRecommendationDock::openReportDialog(bool useSolverResults)
     {
+        // 选择求解路径时，先完成批量求解，成功后自动弹出同一个报告界面。
+        if (useSolverResults)
+        {
+            startBatchSolve();
+            return;
+        }
+
         const bool ready = !result.ranked.empty() && !input.cases.empty();
         GUI::BeamAnalysisData data;
-        if (ready) data = buildAnalysis(input, result);
+        if (ready) data = buildAnalysis(input, result, nullptr);
         else
         {
             data = GUI::beamCreateDemoAnalysis();
@@ -492,6 +612,160 @@ namespace GUI
         }
         GUI::BeamExportDialog dialog(data, this);
         dialog.exec();
+    }
+
+    void BeamRecommendationDock::resetSolveTasks()
+    {
+        solveTasks.clear();
+        solveResults.clear();
+        solveOk.clear();
+        solveIndex = 0;
+        solveError.clear();
+        cancelSolve = false;
+    }
+
+    void BeamRecommendationDock::startBatchSolve()
+    {
+        if (solving) return;
+
+        const bool ready = !result.ranked.empty() && !input.cases.empty();
+        if (!ready)
+        {
+            openReportDialog(false);
+            return;
+        }
+
+        resetSolveTasks();
+
+        // 报告包含原梁与全部候选截面，逐组求解。
+        QVector<Beam::Section> reportSections;
+        reportSections.append(input.original);
+        for (const auto& check : result.ranked) reportSections.append(check.section);
+
+        // 原梁可能与某个候选截面重复，按截面去重，避免重复求解同一组。
+        QSet<QString> seenSections;
+        for (const auto& section : reportSections)
+        {
+            const QString key = reportRowKey(section.b_mm, section.h_mm, -1);
+            if (seenSections.contains(key)) continue;
+            seenSections.insert(key);
+
+            for (int i = 0; i < input.cases.size(); ++i)
+                solveTasks.append({ section.b_mm, section.h_mm, i });
+        }
+
+        solveResults.resize(solveTasks.size());
+        solveOk.fill(false, solveTasks.size());
+        solving = true;
+        cancelSolve = false;
+        openAfterSolve = true;
+        solveError.clear();
+        refreshReportPage();
+        solveNextTask();
+    }
+
+    void BeamRecommendationDock::solveNextTask()
+    {
+        if (!solving) return;
+
+        if (cancelSolve || solveIndex >= solveTasks.size())
+        {
+            finishBatchSolve();
+            return;
+        }
+
+        const SolveTask task = solveTasks.at(solveIndex);
+        const Beam::Section section{ task.bMm, task.hMm };
+        reportHint->setText(
+            QString("正在用 OpenRadioss 求解 第 %1 / %2 组（%3，工况 %4）…")
+                .arg(solveIndex + 1)
+                .arg(solveTasks.size())
+                .arg(sizeText(section))
+                .arg(task.caseIndex + 1));
+
+        const QDir root(QDir::cleanPath(
+            QDir(QCoreApplication::applicationDirPath())
+                .absoluteFilePath("../../APPRadioss/bin/OpenRadioss")));
+
+        Beam::Input beam;
+        beam.L_mm = input.L_mm;
+        beam.original = section;
+        beam.E_MPa = input.E_MPa;
+        beam.limit_mm = input.limit_mm;
+
+        const Beam::LoadCase load = input.cases.at(task.caseIndex);
+        const int index = solveIndex;
+
+        auto* watcher = new QFutureWatcher<SolveOut>(this);
+        connect(watcher, &QFutureWatcher<SolveOut>::finished, this, [this, watcher, index] {
+            const SolveOut out = watcher->result();
+            watcher->deleteLater();
+            if (index >= 0 && index < solveResults.size())
+            {
+                solveResults[index] = out.data;
+                solveOk[index] = out.error.isEmpty();
+                if (!out.error.isEmpty() && solveError.isEmpty()) solveError = out.error;
+            }
+            ++solveIndex;
+            solveNextTask();
+        });
+
+        watcher->setFuture(QtConcurrent::run([beam, load, root]() -> SolveOut {
+            SolveOut out;
+            try
+            {
+                out.data = BeamSolver::solveOne(beam, load, root);
+            }
+            catch (const QString& reason)
+            {
+                out.error = reason;
+            }
+            catch (const std::exception& reason)
+            {
+                out.error = QString::fromUtf8(reason.what());
+            }
+            return out;
+        }));
+    }
+
+    void BeamRecommendationDock::finishBatchSolve()
+    {
+        solving = false;
+        cancelReport->hide();
+        exportReport->setEnabled(true);
+        analyticReport->setEnabled(true);
+
+        // 输入变化导致的取消：只清理，不弹报告。
+        if (!openAfterSolve)
+        {
+            resetSolveTasks();
+            refreshReportPage();
+            return;
+        }
+        openAfterSolve = false;
+
+        QHash<QString, BeamSolver::Result> solved;
+        for (int i = 0; i < solveTasks.size() && i < solveResults.size(); ++i)
+        {
+            if (!solveOk.value(i, false)) continue;
+            const SolveTask& task = solveTasks.at(i);
+            solved.insert(reportRowKey(task.bMm, task.hMm, task.caseIndex), solveResults.at(i));
+        }
+
+        if (solved.isEmpty())
+        {
+            const QString reason = solveError.isEmpty() ? QStringLiteral("未知原因") : solveError;
+            reportHint->setText(QString("求解未完成：%1\n可改用“仅用解析解生成报告”。").arg(reason));
+            return;
+        }
+
+        GUI::BeamAnalysisData data = buildAnalysis(input, result, &solved);
+        if (!solveError.isEmpty())
+            data.analysisName += QStringLiteral("（部分组使用解析解）");
+
+        GUI::BeamExportDialog dialog(data, this);
+        dialog.exec();
+        refreshReportPage();
     }
 
     Beam::Input BeamRecommendationDock::readBeamInput()

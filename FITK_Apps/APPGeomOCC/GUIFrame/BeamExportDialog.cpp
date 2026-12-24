@@ -105,18 +105,29 @@ namespace GUI
                               .arg(m_Data.loadValuesN.size());
 
         double deflection = 0.0;
-        if (beamFindDeflection(m_Data, currentLoad, m_Data.originHeightMm, deflection))
+        BeamResultRow originRow;
+        if (beamFindRow(m_Data, currentLoad, m_Data.originHeightMm, originRow))
         {
-            const bool passed = beamWithinLimit(deflection, m_Data.allowableDeflectionMm);
+            deflection = originRow.deflectionMm;
+            const bool passed = originRow.passed;
             const double margin = m_Data.allowableDeflectionMm - deflection;
             QString verdict = passed ? QStringLiteral("满足要求（剩余 %1 mm）").arg(beamFormatDifference(margin))
                                      : QStringLiteral("不满足（超出 %1 mm）").arg(beamFormatDifference(-margin));
-            summary += QStringLiteral("\n当前组合 %1 N、原高 %2 mm：下弯 %3 mm，%4。")
+            summary += QStringLiteral("\n当前组合 %1 N、原高 %2 mm：下弯 %3 mm，%4（数据来源：%5）。")
                            .arg(beamFormatSize(currentLoad))
                            .arg(beamFormatSize(m_Data.originHeightMm))
                            .arg(beamFormatDeflection(deflection))
-                           .arg(verdict);
+                           .arg(verdict)
+                           .arg(beamRowSourceText(originRow.source));
         }
+
+        const int total = m_Data.results.size();
+        if (m_Data.solvedRowCount > 0)
+            summary += QStringLiteral("\n数据来源：OpenRadioss 求解 %1 组，解析解 %2 组。")
+                           .arg(m_Data.solvedRowCount)
+                           .arg(total - m_Data.solvedRowCount);
+        else
+            summary += QStringLiteral("\n数据来源：解析解（未使用求解器）。");
 
         const int recommended = beamRecommendedHeight(m_Data, currentLoad);
         const int common = beamCommonRecommendedHeight(m_Data);
