@@ -33,8 +33,8 @@ namespace GUI
         QwtPlotMarker* point = nullptr;
         bool valid = false;
         Metric metric = Deflection;
-        double plotMax = 0.;
-        double span = 0., modulus = 0., limit = 0.;
+        double plotMin = 0., plotMax = 0.;
+        double span = 0., limit = 0.;
         Beam::Section section;
         Beam::LoadCase load;
         Beam::Response response{};

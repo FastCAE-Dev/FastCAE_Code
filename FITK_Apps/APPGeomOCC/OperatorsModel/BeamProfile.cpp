@@ -17,7 +17,7 @@
 namespace
 {
     const QColor ink("#333333"), curveColor("#555555"), annotation("#111111");
-    QString fmt(double v, int digits = 6) { return QString::number(v, 'g', digits); }
+    QString fmt(double v, int digits = 9) { return QString::number(v, 'g', digits); }
 
     // Markers belong to the native plot. The FITK manager owns the curves.
     QwtPlotMarker* marker(QwtPlot* plot, double x, double y, QwtSymbol::Style shape,
@@ -83,7 +83,6 @@ namespace GUI
     void BeamProfile::setCase(const Beam::Input& input, const Beam::Check& check, int index)
     {
         span = input.L_mm;
-        modulus = input.E_MPa;
         limit = input.limit_mm;
         section = check.section;
         load = input.cases.at(index);
@@ -109,10 +108,9 @@ namespace GUI
 
     double BeamProfile::valueAt(double x) const
     {
-        const auto station = Beam::atPosition(span, modulus, section, load, x);
-        if (metric == Moment) return station.moment_Nmm;
-        if (metric == Stress) return station.stress_MPa;
-        return station.deflection_mm;
+        if (metric == Deflection) return response.deflectionAt(x);
+        const double stress = response.stressAt(x);
+        return metric == Moment ? stress * (2. * section.inertia() / section.h_mm) : stress;
     }
 
     void BeamProfile::resetSeries()
@@ -130,27 +128,23 @@ namespace GUI
         const bool bending = metric == Deflection;
         const double peak = bending ? response.peak_mm :
             metric == Moment ? response.moment_Nmm : response.stress_MPa;
-        const QColor stroke = bending && !Beam::withinLimit(peak, limit) ? annotation : curveColor;
+        const QColor stroke = bending && peak > limit ? annotation : curveColor;
         const bool drawLimit = bending && (peak == 0. || limit <= 2. * peak);
         plotMax = drawLimit ? (std::max)(limit, peak) : (peak > 0. ? peak : 1.);
         const double scale = plotMax;
-        const QString title = bending ? "挠度 (mm)" : metric == Moment ? "弯矩 (N·mm)" : "弯曲应力 (MPa)";
+        const QString title = bending ? "挠度 (mm)" : metric == Moment ? "弯矩 (N·mm)" : "下缘弯曲应力 (MPa)";
         QString description = load.symmetricPair
             ? QString("双堆各 %1 N    ·    %2 / %3 mm").arg(fmt(load.P_N/2.), fmt(load.x_mm), fmt(span-load.x_mm))
             : QString("单堆 %1 N    ·    距左端 %2 mm").arg(fmt(load.P_N), fmt(load.x_mm));
         if (drawLimit) description += QString("    ·    限值 %1 mm").arg(fmt(limit));
-        caption->setText(description);
+        caption->setText(description + (metric == Moment
+            ? "\n由 OpenRadioss 下缘应力换算弯矩 · 节点间线性插值"
+            : "\nOpenRadioss 节点结果 · 节点间线性插值"));
 
-        // Moment and stress are linear between loads. Only deflection needs sampling.
-        QVector<double> xs{0., load.x_mm, span}, ys;
-        if (load.symmetricPair) xs.append(span - load.x_mm);
-        if (bending)
-        {
-            xs.append(response.peak_x_mm);
-            for (int j = 1; j < 64; ++j) xs.append(span * (j / 64.));
-        }
-        std::sort(xs.begin(), xs.end());
-        xs.erase(std::unique(xs.begin(), xs.end()), xs.end());
+        // 偏载时网格不等距，曲线与鼠标取点使用同一组实际节点。
+        auto xs = response.nodeXMm;
+        QVector<double> ys;
+        ys.reserve(xs.size());
         for (double x : xs) ys.append(valueAt(x));
         auto* curve = new Plot::FITKXYCurveDrawProp;
         curve->setData(title, xs, ys);
@@ -193,7 +187,8 @@ namespace GUI
             plot->setAxisTitle(axis, label);
         }
         plot->setAxisScale(QwtPlot::xBottom, -.035 * span, 1.035 * span, span / 4.);
-        plot->setAxisScale(QwtPlot::yLeft, 1.1 * scale, -.15 * scale);
+        plotMin = (std::min)(0., *std::min_element(ys.cbegin(), ys.cend()));
+        plot->setAxisScale(QwtPlot::yLeft, 1.1 * scale, (std::min)(-.15 * scale, 1.1 * plotMin));
         readout->setStyleSheet(QString("font-weight:bold; color:%1;").arg(stroke.name()));
         showValue();
     }
@@ -202,16 +197,14 @@ namespace GUI
     {
         const bool inspecting = x >= 0.;
         const bool bending = metric == Deflection;
-        if (!inspecting) x = bending ? response.peak_x_mm : load.x_mm;
+        if (!inspecting) x = bending ? response.peak_x_mm : response.stressPeakX();
         const double value = valueAt(x);
         QString location = fmt(x) + " mm";
         if (!inspecting && value == 0.) location = "全跨";
-        else if (!inspecting && !bending && load.symmetricPair && load.x_mm < span/2.)
-            location = fmt(x) + " – " + fmt(span - x) + " mm";
         const QString unit = bending ? "mm" : metric == Moment ? "N·mm" : "MPa";
         readout->setText(QString("%1  %2    ·    %3 %4")
             .arg(inspecting ? "取点" : "峰值", location, fmt(value), unit));
-        point->setVisible(inspecting || value > 0.);
+        point->setVisible(inspecting || value != 0.);
         point->setValue(x, value);
         chart->getPlotWidget()->replot();
     }
@@ -226,7 +219,7 @@ namespace GUI
                 auto* plot = chart->getPlotWidget();
                 // The native canvas includes padding around the supports and load markers.
                 const QRectF beamArea(QPointF(plot->transform(QwtPlot::xBottom, 0.),
-                                              plot->transform(QwtPlot::yLeft, 0.)),
+                                              plot->transform(QwtPlot::yLeft, plotMin)),
                                       QPointF(plot->transform(QwtPlot::xBottom, span),
                                               plot->transform(QwtPlot::yLeft, plotMax)));
                 if (beamArea.normalized().contains(pos))

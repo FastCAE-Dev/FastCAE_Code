@@ -47,6 +47,12 @@ namespace
 {
     enum BeamPage { Parameters, Loads, Solver, Recommendation, Results, Report };
 
+    struct RecommendationRun
+    {
+        Beam::Result result, analytic;
+        QString error;
+    };
+
     QString number(double value) { return QString::number(value, 'g', 12); }
 
     QString inputNumber(double value) { return QString::number(value, 'g', QLocale::FloatingPointShortest); }
@@ -55,6 +61,11 @@ namespace
     {
         return (value == 0. || std::abs(value) >= 0.0001)
             ? QString::number(value, 'f', 5) : number(value);
+    }
+
+    QString solverValue(double value)
+    {
+        return QString::number(value, 'g', 9);
     }
 
     QString sizeText(Beam::Section s)
@@ -392,7 +403,7 @@ namespace GUI
             addSection({width->text().toDouble(), height->text().toDouble()});
         });
         auto* rule = textBlock("rule");
-        rule->setText("全部工况的最大挠度均满足限值时，优先选截面积最小的方案。仅作挠度初筛，不含自重、强度及稳定性校核。");
+        rule->setText("OpenRadioss 逐工况校核最大节点挠度，全部合格后优先选截面积最小的方案。不含自重、强度及稳定性校核。");
         recommend->addWidget(rule);
 
         summary = textBlock("summary");
@@ -439,7 +450,7 @@ namespace GUI
         chartBar->addWidget(caption, 1);
         auto* metric = new QComboBox;
         metric->setObjectName("profileMetric");
-        metric->addItems({"挠度 (mm)", "弯矩 (N·mm)", "弯曲应力 (MPa)"});
+        metric->addItems({"节点挠度 (mm)", "弯矩 (N·mm)", "下缘弯曲应力 (MPa)"});
         chartBar->addWidget(metric);
         chartLayout->addLayout(chartBar);
         profile = new BeamProfile;
@@ -477,7 +488,7 @@ namespace GUI
                 [this](int row) { if (row >= 0) responses->setCurrentCell(row, 0); });
         message = textBlock("message");
         recommend->addWidget(message);
-        auto* go = new QPushButton("计算推荐尺寸");
+        go = new QPushButton("计算推荐尺寸");
         go->setObjectName("go");
         create = new QPushButton("生成推荐梁模型");
         create->setObjectName("makeBeam");
@@ -519,6 +530,7 @@ namespace GUI
     void BeamRecommendationDock::invalidate()
     {
         // 参数或载荷变化后，已算结果与求解结果都不再可信。
+        if (recommendationCancelled) recommendationCancelled->store(true);
         if (solving)
         {
             cancelSolve = true;
@@ -528,6 +540,7 @@ namespace GUI
         {
             resetSolveTasks();
         }
+        recommendation = {};
         result = {};
         resultBody->hide();
         emptyState->show();
@@ -545,7 +558,8 @@ namespace GUI
         details->clear();
         create->setEnabled(false);
         view->setEnabled(false);
-        message->setText("请核对工况和候选尺寸后计算。");
+        message->setText(recommendationCancelled
+            ? "输入已变化，当前工况结束后请重新计算。" : "请核对工况和候选尺寸后计算。");
         refreshReportPage();
     }
 
@@ -781,6 +795,8 @@ namespace GUI
 
     void BeamRecommendationDock::calculate()
     {
+        if (recommendationCancelled) return;
+        if (solving) { message->setText("报告正在求解，请结束后再计算推荐尺寸。"); return; }
         invalidate();
         try
         {
@@ -792,35 +808,80 @@ namespace GUI
                 next.candidates.push_back({cell(sections, i, 0, id + "宽度"),
                                            cell(sections, i, 1, id + "高度")});
             }
-            result = Beam::recommend(next);
             input = std::move(next);
         }
         catch (const QString& error) { message->setText(error); return; }
         catch (const std::exception&) { message->setText("计算失败，请核对数值和单位。"); return; }
 
+        const QDir app(QCoreApplication::applicationDirPath());
+        const QDir root(QDir::cleanPath(app.absoluteFilePath("../../APPRadioss/bin/OpenRadioss")));
+        go->setEnabled(false);
+        message->setText(QString("OpenRadioss 正在校核原梁和 %1 个候选截面，每个截面 %2 个工况…")
+            .arg(int(input.candidates.size())).arg(int(input.cases.size())));
+        auto cancelled = std::make_shared<std::atomic_bool>(false);
+        recommendationCancelled = cancelled;
+        auto* watcher = new QFutureWatcher<RecommendationRun>(this);
+        connect(watcher, &QObject::destroyed, [cancelled] { cancelled->store(true); });
+        connect(watcher, &QFutureWatcher<RecommendationRun>::finished, this, [this, watcher] {
+            watcher->deleteLater();
+            go->setEnabled(true);
+            const bool stale = recommendationCancelled->load();
+            recommendationCancelled.reset();
+            if (stale)
+            {
+                message->setText("输入已变化，请重新计算推荐尺寸。");
+                return;
+            }
+            auto run = watcher->result();
+            if (!run.error.isEmpty())
+            {
+                message->setText(run.error);
+                return;
+            }
+            recommendation = std::move(run.result);
+            result = std::move(run.analytic);
+            showRecommendation();
+        });
+        // 后台只持有本次输入副本。所有工况成功且输入仍有效时，才发布整批推荐。
+        watcher->setFuture(QtConcurrent::run([snapshot = input, root, cancelled]() -> RecommendationRun {
+            RecommendationRun run;
+            try
+            {
+                run.result = Beam::recommendWithSolver(snapshot, root, cancelled.get());
+                // 继续单独提供原解析数据，保持报告页的两种数据来源。
+                run.analytic = Beam::recommend(snapshot);
+            }
+            catch (const QString& error) { run.error = error; }
+            catch (...) { run.error = "推荐计算失败，请检查输入和 OpenRadioss 安装。"; }
+            return run;
+        }));
+    }
+
+    void BeamRecommendationDock::showRecommendation()
+    {
         summary->show();
         view->setEnabled(true);
-        const auto* best = result.best();
+        const auto* best = recommendation.best();
         emptyState->hide();
         startButton->hide();
         resultBody->show();
-        const auto& original = result.original;
-        originalComparison->setText(QString("原梁 %1 mm   ·   最大挠度 %2 mm   ·   %3")
-            .arg(sizeText(original.section), mm(original.peak().peak_mm), original.passes ? "满足" : "超限"));
-        const auto passed = std::count_if(result.ranked.begin(), result.ranked.end(),
+        const auto& original = recommendation.original;
+        originalComparison->setText(QString("原梁 %1 mm   ·   最大节点挠度 %2 mm   ·   %3")
+            .arg(sizeText(original.section), solverValue(original.peak().peak_mm), original.passes ? "满足" : "超限"));
+        const auto passed = std::count_if(recommendation.ranked.begin(), recommendation.ranked.end(),
                                           [](const Beam::Check& c) { return c.passes; });
         verdict->setStyleSheet(best
             ? "background:#E7E7E7; color:#303030; padding:10px; font-weight:bold; border-radius:5px;"
             : "background:#F0F0F0; color:#444444; padding:10px; font-weight:bold; border-radius:5px;");
         verdict->setText(best
             ? QString("推荐  %1 × %2 mm    ·    %3 / %4 个截面合格\n最不利工况 %5    ·    最大挠度 %6 mm")
-                  .arg(number(input.L_mm), sizeText(best->section)).arg(int(passed)).arg(int(result.ranked.size()))
-                  .arg(best->worst + 1).arg(mm(best->peak().peak_mm))
+                  .arg(number(input.L_mm), sizeText(best->section)).arg(int(passed)).arg(int(recommendation.ranked.size()))
+                  .arg(best->worst + 1).arg(solverValue(best->peak().peak_mm))
             : QString("没有满足限值的截面    ·    %1 个候选均超限\n可切换候选和工况，查看超限位置与幅度。")
-                  .arg(int(result.ranked.size())));
+                  .arg(int(recommendation.ranked.size())));
         {
             const QSignalBlocker block(sectionChoice);
-            for (const auto& candidate : result.ranked)
+            for (const auto& candidate : recommendation.ranked)
                 sectionChoice->addItem(QString("%1  ·  %2 mm")
                     .arg(&candidate == best ? "推荐" : candidate.passes ? "满足" : "超限",
                          sizeText(candidate.section)));
@@ -829,9 +890,9 @@ namespace GUI
         {
             summary->setText(QString("推荐   %1 × %2 mm\n截面积 %3 mm²   ·   最大挠度 %4 mm")
                 .arg(number(input.L_mm), sizeText(best->section), number(best->section.area()),
-                     mm(best->peak().peak_mm)));
+                     solverValue(best->peak().peak_mm)));
             summary->setStyleSheet("background:#E7E7E7;color:#303030;");
-            message->setText("已按全部工况筛选。建模使用标为“推荐”的截面。");
+            message->setText("OpenRadioss 已完成全部工况校核。建模使用标为“推荐”的截面。");
             create->setEnabled(true);
         }
         else
@@ -842,11 +903,11 @@ namespace GUI
         }
         {
             const QSignalBlocker block(ranking);
-            for (const auto& check : result.ranked)
+            for (const auto& check : recommendation.ranked)
             {
                 const bool chosen = best == &check;
                 fillRow(ranking, {sizeText(check.section), number(check.section.area()),
-                                  mm(check.peak().peak_mm), chosen ? "推荐" : check.passes ? "满足" : "超限"}, chosen);
+                                  solverValue(check.peak().peak_mm), chosen ? "推荐" : check.passes ? "满足" : "超限"}, chosen);
             }
             ranking->setCurrentCell(0, 0);
         }
@@ -857,8 +918,8 @@ namespace GUI
     void BeamRecommendationDock::showResults(bool changeSection)
     {
         const int row = ranking->currentRow();
-        if (row < 0 || row >= static_cast<int>(result.ranked.size())) return;
-        const auto& check = result.ranked[row];
+        if (row < 0 || row >= static_cast<int>(recommendation.ranked.size())) return;
+        const auto& check = recommendation.ranked[row];
         const QSignalBlocker guardSection(sectionChoice);
         const QSignalBlocker guardCase(caseChoice);
         sectionChoice->setCurrentIndex(row);
@@ -873,9 +934,10 @@ namespace GUI
                 const auto& load = input.cases[i];
                 caseChoice->addItem(QString("%1%2 · %3 N").arg(loads->caseName(i))
                     .arg(i == check.worst ? " (最不利)" : "", number(load.P_N)));
-                fillRow(responses, {loads->caseName(i), mm(r.peak_mm),
-                                    r.peak_mm == 0. ? "—" : number(r.peak_x_mm),                                    mm(Beam::marginMm(r.peak_mm, input.limit_mm))}, i == check.worst);
-                if (!Beam::withinLimit(r.peak_mm, input.limit_mm))
+                fillRow(responses, {loads->caseName(i), solverValue(r.peak_mm),
+                                    r.peak_mm == 0. ? "—" : number(r.peak_x_mm),
+                                    solverValue(input.limit_mm - r.peak_mm)}, i == check.worst);
+                if (r.peak_mm > input.limit_mm)
                     responses->item(i, 3)->setForeground(QColor("#555555"));
             }
             responses->setCurrentCell(check.worst, 0);
@@ -885,25 +947,25 @@ namespace GUI
         caseChoice->setCurrentIndex(i);
         const auto& r = check.rows[i];
         profile->setCase(input, check, i);
-        const bool pass = Beam::withinLimit(r.peak_mm, input.limit_mm);
+        const bool pass = r.peak_mm <= input.limit_mm;
         caseStats->setStyleSheet(pass ? "background:#E7E7E7;color:#303030;" : "background:#F0F0F0;color:#444444;");
         caseStats->setText(QString("挠度%1   ·   峰值 %2 mm   ·   %3 %4 mm")
-            .arg(pass ? "满足" : "超限", mm(r.peak_mm), pass ? "裕量" : "超出",
-                 mm(std::abs(Beam::marginMm(r.peak_mm, input.limit_mm)))));
+            .arg(pass ? "满足" : "超限", solverValue(r.peak_mm), pass ? "裕量" : "超出",
+                 solverValue(std::abs(input.limit_mm - r.peak_mm))));
         details->setText(
             QString("查看 %1 mm   ·   面积 %2 mm²   ·   惯性矩 %3 mm⁴\n")
                 .arg(sizeText(check.section), number(check.section.area()), number(check.section.inertia()))
             + QString("跨度 %1 mm   ·   E %2 MPa   ·   限值 %3 mm\n")
                 .arg(number(input.L_mm), number(input.E_MPa), number(input.limit_mm))
-            + QString("跨中挠度 %1 mm   ·   左 / 右反力 %2 / %3 N\n")
-                .arg(mm(r.center_mm), number(r.left_N), number(r.right_N))
-            + QString("最大弯矩 %1 N·mm   ·   弯曲应力 %2 MPa")
-                .arg(number(r.moment_Nmm), number(r.stress_MPa)));
+            + QString("跨中挠度（节点插值）%1 mm\n理论值 · 左 / 右反力 %2 / %3 N\n")
+                .arg(solverValue(r.center_mm), number(r.left_N), number(r.right_N))
+            + QString("最大弯矩 %1 N·mm   ·   最大绝对应力 %2 MPa")
+                .arg(solverValue(r.moment_Nmm), solverValue(r.stress_MPa)));
     }
 
     void BeamRecommendationDock::createGeometry()
     {
-        const auto* best = result.best();
+        const auto* best = recommendation.best();
         if (!best || !create->isEnabled()) return;
         auto* window = qobject_cast<MainWindow*>(parentWidget());
         if (!window || (window->getSketchAction() && window->getSketchAction()->isChecked()))

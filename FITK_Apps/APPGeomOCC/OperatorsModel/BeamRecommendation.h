@@ -1,6 +1,10 @@
 #pragma once
 
 #include <vector>
+#include <atomic>
+#include <QVector>
+
+class QDir;
 
 namespace Beam
 {
@@ -43,6 +47,10 @@ namespace Beam
     {
         double peak_mm, peak_x_mm, center_mm;
         double left_N, right_N, moment_Nmm, stress_MPa;
+        QVector<double> nodeXMm, nodeDownMm, bottomStressMPa;
+        double deflectionAt(double x_mm) const;
+        double stressAt(double x_mm) const;
+        double stressPeakX() const;
     };
 
     // Analytical results at a section x measured from the left support.
@@ -75,4 +83,8 @@ namespace Beam
 
     // Independent of the manual entry UI. Invalid/incomplete batches throw.
     Result recommend(const Input& input);
+
+    // 尺寸推荐在工作线程中逐组求解，失败或输入变化时整批作废。
+    Result recommendWithSolver(const Input& input, const QDir& root,
+                               const std::atomic_bool* cancelled = nullptr);
 }

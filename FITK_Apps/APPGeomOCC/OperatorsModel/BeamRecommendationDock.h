@@ -4,6 +4,8 @@
 #include "BeamSolver.h"
 #include <QDockWidget>
 #include <QVector>
+#include <atomic>
+#include <memory>
 
 class QComboBox;
 class QLabel;
@@ -34,6 +36,7 @@ namespace GUI
         void solveNextTask();
         void finishBatchSolve();
         void resetSolveTasks();
+        void showRecommendation();
         void refreshReportPage();
         void createGeometry();
         void showResults(bool changeSection);
@@ -63,7 +66,8 @@ namespace GUI
         class BeamLoadWidget* loads;
         QTableWidget *sections, *ranking, *responses;
         QLabel *summary, *details, *message;
-        QPushButton *create, *view, *startButton;
+        QPushButton *go, *create, *view, *startButton;
+        std::shared_ptr<std::atomic_bool> recommendationCancelled;
         QLabel* reportHint{ nullptr };
         QPushButton* exportReport{ nullptr };
         QPushButton* analyticReport{ nullptr };
@@ -73,6 +77,7 @@ namespace GUI
         QComboBox *sectionChoice, *caseChoice;
         BeamProfile* profile;
         Beam::Input input;
-        Beam::Result result;
+        Beam::Result recommendation; // 尺寸推荐、结果展示和推荐梁建模
+        Beam::Result result;         // 供原报告流程使用的解析结果
     };
 }
