@@ -39,13 +39,14 @@ namespace GUI
         void solveNext();
         void showResults();
         void showCase(int index);
-        void updateStressPlot();
+        void updatePlot();
         void hideEvent(QHideEvent* event) override;
 
         Reader m_readInput;
         QPointer<Interface::FITKAbsGeoModelBox> m_beam;
         std::unique_ptr<BeamStressPlot> m_plot;
         QPushButton* m_stress;
+        QPushButton* m_deflection;
         QLabel* m_stressInfo;
         Beam::Input m_input;
         QVector<BeamSolver::Result> m_pending;

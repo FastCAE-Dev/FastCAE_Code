@@ -12,9 +12,12 @@
 
 #include <AIS_InteractiveContext.hxx>
 #include <Graphic3d_ArrayOfTriangles.hxx>
+#include <Graphic3d_ArrayOfPolylines.hxx>
+#include <Graphic3d_AspectLine3d.hxx>
 #include <Graphic3d_AspectFillArea3d.hxx>
 #include <Graphic3d_TransformPers.hxx>
 #include <QAction>
+#include <cmath>
 
 namespace
 {
@@ -25,22 +28,27 @@ namespace
         return Quantity_Color(hue, 1., 1., Quantity_TOC_HLS);
     }
 
-    Handle(AIS_ColorScale) legend(double limit, int height)
+    using Field = GUI::BeamStressPlot::Field;
+
+    Handle(AIS_ColorScale) legend(double limit, int height, Field field)
     {
         Handle(AIS_ColorScale) scale = new AIS_ColorScale;
-        scale->SetTitle("Sxx (MPa)");
-        scale->SetRange(-limit, limit);
-        scale->SetNumberOfIntervals(65);
+        const bool deflection = field == Field::Deflection;
+        const double minimum = deflection ? 0. : -limit;
+        const int intervals = deflection ? 8 : 65;
+        scale->SetTitle(deflection ? "Down (mm)" : "Sxx (MPa)");
+        scale->SetRange(minimum, limit);
+        scale->SetNumberOfIntervals(intervals);
         scale->SetColorType(Aspect_TOCSD_USER);
         scale->SetLabelType(Aspect_TOCSD_USER);
         scale->SetLabelAtBorder(true);
         scale->SetSmoothTransition(true);
-        for (int i = 0; i <= 64; ++i)
-            scale->SetIntervalColor(color((i - 32) / 32.), i + 1);
+        for (int i = 0; i < intervals; ++i)
+            scale->SetIntervalColor(color(2. * i / (intervals - 1) - 1.), i + 1);
         for (int i = 0; i <= 8; ++i)
         {
-            const double t = (i - 4) / 4.;
-            scale->SetLabel(QString::number(t * limit, 'g', 4).toLatin1().constData(), i + 1);
+            const double value = minimum + (limit - minimum) * i / 8.;
+            scale->SetLabel(QString::number(value, 'g', 4).toLatin1().constData(), i + 1);
         }
         scale->SetTextHeight(16);
         scale->SetSize(128, height);
@@ -52,11 +60,12 @@ namespace
     }
 
     Handle(Graphic3d_ArrayOfTriangles) surface(const double base[3], const double size[3],
-                                               const BeamSolver::Result& result)
+                                               const BeamSolver::Result& result, Field field)
     {
         // 沿每个单元线性插值弯矩，沿高度按 σx = -M(x)·z/I 分布。细分仅用于显示。
         constexpr int subdivisions = 4;
-        constexpr int levels = 16;
+        const bool deflection = field == Field::Deflection;
+        const int levels = deflection ? 1 : 16;
         const int steps = (result.nodeXMm.size() - 1) * subdivisions;
         const int ring = 2 * (levels + 1);
         Handle(Graphic3d_ArrayOfTriangles) mesh = new Graphic3d_ArrayOfTriangles(
@@ -72,13 +81,14 @@ namespace
             const double t = double(i - j * subdivisions) / subdivisions;
             auto sample = [&](const QVector<double>& v) { return (1. - t) * v[j] + t * v[j + 1]; };
             const double x = base[0] + sample(result.nodeXMm);
-            const double bottom = sample(result.bottomStressMPa) / result.maxAbsStressMPa;
+            const double normalized = deflection ? 2. * (sample(result.nodeDownMm) / result.peakMm) - 1.
+                                                 : sample(result.bottomStressMPa) / result.maxAbsStressMPa;
             for (int k = 0; k < ring; ++k)
             {
                 const bool back = k > levels;
                 const double z = double(back ? ring - 1 - k : k) / levels;
                 mesh->AddVertex(gp_Pnt(x, base[1] + (back ? size[1] : 0.), base[2] + z * size[2]),
-                                color((1. - 2. * z) * bottom));
+                                color(deflection ? normalized : (1. - 2. * z) * normalized));
             }
             const int first = 1 + i * ring; // OCC 顶点从 1 开始
             if (i > 0)
@@ -102,7 +112,7 @@ namespace
 namespace GUI
 {
     void BeamStressPlot::show(Interface::FITKAbsGeoModelBox& box, const Beam::Input& in,
-                              const BeamSolver::Result& result)
+                              const BeamSolver::Result& result, Field field)
     {
         double base[3], size[3];
         box.getPoint1(base);
@@ -110,9 +120,15 @@ namespace GUI
         if (!qFuzzyCompare(size[0], in.L_mm) || !qFuzzyCompare(size[1], in.original.b_mm)
             || !qFuzzyCompare(size[2], in.original.h_mm))
             throw QString("原梁尺寸已改变，请更新模型并重新求解。");
-        if (result.nodeXMm.size() < 2 || result.nodeXMm.size() != result.bottomStressMPa.size()
-            || !(result.maxAbsStressMPa > 0.))
-            throw QString("没有可用的应力数据，请重新求解。");
+        const bool deflection = field == Field::Deflection;
+        const auto& values = deflection ? result.nodeDownMm : result.bottomStressMPa;
+        const double limit = deflection ? result.peakMm : result.maxAbsStressMPa;
+        if (result.nodeXMm.size() < 2 || result.nodeXMm.size() != values.size()
+            || !std::isfinite(limit) || limit <= 0.)
+            throw QString("没有可用的云图数据，请重新求解。");
+        for (int index = 0; index < values.size(); ++index)
+            if (!std::isfinite(values[index]) || !std::isfinite(result.nodeXMm[index]))
+                throw QString("云图数据包含无效数值，请重新求解。");
 
         auto* main = FITKGLODATA->getMainWindowT<GUI::MainWindow>();
         if (main && main->getSketchAction() && main->getSketchAction()->isChecked())
@@ -133,7 +149,7 @@ namespace GUI
                 throw QString("无法获取原梁的三维显示对象。");
             m_presentation = shape->Presentation();
             if (m_presentation.IsNull() || m_presentation->IsDeleted())
-                throw QString("原梁显示已更新，请重新选择应力云图。");
+                throw QString("原梁显示已更新，请重新选择云图。");
             Handle(Graphic3d_AspectFillArea3d) style = new Graphic3d_AspectFillArea3d;
             style->SetInteriorStyle(Aspect_IS_SOLID);
             style->SetInteriorColor(Quantity_NOC_WHITE);
@@ -141,14 +157,26 @@ namespace GUI
             style->SetPolygonOffsets(Aspect_POM_Fill, 0.35f, -2.f);
             m_surface = m_presentation->NewGroup();
             m_surface->SetGroupPrimitivesAspect(style);
-            m_surface->AddPrimitiveArray(surface(base, size, result));
-            m_legend = legend(result.maxAbsStressMPa, qBound(180, m_window->height() - 85, 320));
+            m_surface->AddPrimitiveArray(surface(base, size, result, field));
+            if (deflection)
+            {
+                const double peakX = base[0] + result.peakXMm;
+                Handle(Graphic3d_ArrayOfPolylines) marker = new Graphic3d_ArrayOfPolylines(5);
+                marker->AddVertex(gp_Pnt(peakX, base[1], base[2]));
+                marker->AddVertex(gp_Pnt(peakX, base[1] + size[1], base[2]));
+                marker->AddVertex(gp_Pnt(peakX, base[1] + size[1], base[2] + size[2]));
+                marker->AddVertex(gp_Pnt(peakX, base[1], base[2] + size[2]));
+                marker->AddVertex(gp_Pnt(peakX, base[1], base[2]));
+                m_surface->SetPrimitivesAspect(new Graphic3d_AspectLine3d(Quantity_NOC_BLACK, Aspect_TOL_SOLID, 3.));
+                m_surface->AddPrimitiveArray(marker);
+            }
+            m_legend = legend(limit, qBound(180, m_window->height() - 85, 320), field);
             m_window->getContext()->Display(m_legend, 0, -1, false);
             m_window->reRender();
         }
         catch (const Standard_Failure&)
         {
-            throw QString("三维应力显示失败，请检查原梁及三维窗口。");
+            throw QString("三维云图显示失败，请检查原梁及三维窗口。");
         }
     }
 

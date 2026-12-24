@@ -15,9 +15,10 @@ namespace GUI
     class BeamStressPlot final
     {
     public:
+        enum class Field { Stress, Deflection };
         ~BeamStressPlot();
         void show(Interface::FITKAbsGeoModelBox& box, const Beam::Input& input,
-                  const BeamSolver::Result& result);
+                  const BeamSolver::Result& result, Field field = Field::Stress);
         bool isDisplayed() const;
 
     private:
