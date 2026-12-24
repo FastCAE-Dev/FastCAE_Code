@@ -3,7 +3,7 @@
 
 starter_win64.exe : 读取模型、材料、载荷，检查计算模型
 engine_win64.exe: 执行有限元求解计算
-th_to_csv_win64.exe: 将节点位移转换为临时 CSV，读入内存后清理
+th_to_csv_win64.exe: 将位移和梁单元内力转换为临时 CSV，读入内存后清理
 */
 #include "BeamSolver.h"
 #include <QFile>
@@ -171,39 +171,56 @@ namespace BeamSolver
         s += "/TH/NODE/1\nSpan\n        DZ\n";
         for (int j = 1; j <= nodeCount; ++j)
             s += i10(j) + i10(0) + "N" + QByteArray::number(j).rightJustified(3, '0') + "\n";
+        // 每组时程只指定一个分量，避免转换器按内部编号重排多分量列。
+        s += "/TH/BEAM/2\nM2\n        M2\n";
+        for (int j = 1; j <= elementCount; ++j)
+            s += i10(j) + "          M" + QByteArray::number(j).rightJustified(3, '0') + "\n";
+        s += "/TH/BEAM/3\nF3\n        F3\n";
+        for (int j = 1; j <= elementCount; ++j)
+            s += i10(j) + "          V" + QByteArray::number(j).rightJustified(3, '0') + "\n";
         s += "/END\n";
         saveCard(job, "beam_0000.rad", s);
         QByteArray engine = "#RADIOSS ENGINE\n/RUN/beam/1\n" + f20(360. * t) + "\n/TFILE\n" + f20(0.5 * t) + "\n";
-        // 读取节点位移只需要时程数据，不请求动画文件。
+        // 节点位移和单元内力使用同一组时程采样，不请求动画文件。
         engine += "/PRINT/1000\n";
         saveCard(job, "beam_0001.rad", engine);
     }
 
-    static Result readResult(const QDir &job, double limit, const QVector<double> &x, double scale)
+    static Result readResult(const QDir &job, const Beam::Input &in, const QVector<double> &x, double scale)
     {
         QFile file(job.filePath("beamT01.csv"));
         require(file.open(QIODevice::ReadOnly | QIODevice::Text), "读取 CSV 失败");
-        // 输入文件只请求节点 DZ。按给每个节点设置的 N001 至 N021 标识找列，不假定列号。
+        // 按时程标识匹配列，不依赖 th_to_csv 的列顺序。
         const auto header = file.readLine().trimmed().split(',');
-        QVector<int> columns;
-        for (int i = 1; i <= nodeCount; ++i)
-        {
-            const auto key = " N" + QByteArray::number(i).rightJustified(3, '0') + " ";
-            int index = -1;
-            for (int j = 0; j < header.size(); ++j)
-                if (header[j].contains(key))
-                    index = j;
-            require(index > 0, "缺少竖向位移列");
-            columns.append(index);
-        }
+        auto columns = [&](char prefix, int size) {
+            QVector<int> indices;
+            for (int i = 1; i <= size; ++i)
+            {
+                const auto key = QByteArray(" ") + prefix + QByteArray::number(i).rightJustified(3, '0') + " ";
+                int index = -1;
+                for (int j = 1; j < header.size(); ++j)
+                    if (header[j].contains(key))
+                    {
+                        require(index == -1, "时程列重复：" + QString::fromLatin1(key));
+                        index = j;
+                    }
+                require(index > 0, "缺少求解时程列：" + QString::fromLatin1(key));
+                indices.append(index);
+            }
+            return indices;
+        };
+        const auto displacement = columns('N', nodeCount);
+        const auto moment = columns('M', elementCount);
+        const auto shear = columns('V', elementCount);
         const int ie = header.indexOf("\"INTERNAL ENERGY\"");
         const int ke = header.indexOf("\"KINETIC ENERGY\"");
         const int rot = header.indexOf("\"ROTATION ENERGY\"");
         require(ie > 0 && ke > 0 && rot > 0 && header.first() == "\"time\"", "列头不匹配");
         Result r;
-        r.limitMm = limit;
+        r.limitMm = in.limit_mm;
         r.nodeXMm = x;
         r.nodeDownMm.fill(0., nodeCount);
+        QVector<double> bending(nodeCount, 0.);
         QVector<double> low(nodeCount, 1e100), high(nodeCount, -1e100);
         int count = 0;
         double last = -1., energyRatio = 0.;
@@ -228,10 +245,19 @@ namespace BeamSolver
             ++count;
             for (int j = 0; j < nodeCount; ++j)
             {
-                const double w = -get(columns[j]);
+                const double w = -get(displacement[j]);
                 low[j] = qMin(low[j], w);
                 high[j] = qMax(high[j], w);
                 r.nodeDownMm[j] += w;
+            }
+            // 单元沿 +X，局部 2、3 轴为 Y、Z。把 M2 和 F3 换到下缘受拉为正的约定。
+            // 集中载荷均落在节点上，单元内弯矩线性变化，M端 = M中 ± V·长度/2。
+            for (int j = 0; j < elementCount; ++j)
+            {
+                const double mid = -get(moment[j]);
+                const double delta = -get(shear[j]) * (x[j + 1] - x[j]) / 2.;
+                bending[j] += mid - delta;
+                bending[j + 1] += mid + delta;
             }
         }
         // 基准保载段每 0.5 ms 采样一次，应约有 120 个采样点。
@@ -250,7 +276,18 @@ namespace BeamSolver
         // 课设自检阈值。保载过程仍在明显振动时拒绝输出结论。
         require(r.peakMm > 0 && spread < 0.005 * r.peakMm && energyRatio < 0.001,
                 "保载阶段仍有明显振动，不能当作静态结果");
-        r.passes = r.peakMm <= limit;
+        // 两端简支，端弯矩为零。内部节点取两相邻单元端弯矩的保载平均。
+        r.bottomStressMPa.fill(0., nodeCount);
+        const double modulus = 2. * in.original.inertia() / in.original.h_mm; // 截面模量 mm³
+        for (int j = 1; j < elementCount; ++j)
+        {
+            const double stress = bending[j] / (2. * count * modulus);
+            require(std::isfinite(stress), "弯曲正应力计算异常");
+            r.bottomStressMPa[j] = stress;
+            r.maxAbsStressMPa = qMax(r.maxAbsStressMPa, std::abs(stress));
+        }
+        require(r.maxAbsStressMPa > 0., "未读取到有效的梁弯矩");
+        r.passes = r.peakMm <= in.limit_mm;
         return r;
     }
 
@@ -270,7 +307,7 @@ namespace BeamSolver
         run(root, job, "engine_win64.exe", {"-i", "beam_0001.rad", "-nt", "1"}, "beamT01");
         run(root, job, "th_to_csv_win64.exe", {"beamT01"}, "beamT01.csv");
 
-        // 返回值包含节点坐标和挠度，页面无需再访问临时文件。
-        return readResult(job, in.limit_mm, model.x, model.scale);
+        // 返回值包含节点坐标、挠度和弯曲正应力，页面无需再访问临时文件。
+        return readResult(job, in, model.x, model.scale);
     }
 }

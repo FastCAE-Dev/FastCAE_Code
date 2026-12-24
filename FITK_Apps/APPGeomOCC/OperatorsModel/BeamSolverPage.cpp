@@ -1,4 +1,6 @@
 #include "BeamSolverPage.h"
+#include "BeamStressPlot.h"
+#include "FITK_Interface/FITKInterfaceGeometry/FITKAbsGeoModelBox.h"
 
 #include <QComboBox>
 #include <QCoreApplication>
@@ -8,6 +10,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QPushButton>
+#include <QTimer>
 #include <QVBoxLayout>
 #include <QtConcurrent/QtConcurrentRun>
 #include <utility>
@@ -71,24 +74,56 @@ namespace GUI
         m_status->setTextInteractionFlags(Qt::TextSelectableByMouse);
         layout->addWidget(m_status);
 
-        // 本版仅显示数值。云图在求解页预留入口。
         auto* bar = new QHBoxLayout;
-        for (const char* title : {"三维应力云图", "三维挠度云图"})
-        {
-            auto* button = new QPushButton(QString::fromUtf8(title));
-            button->setEnabled(false);
-            button->setToolTip("三维显示尚未接入");
-            bar->addWidget(button);
-        }
+        m_stress = new QPushButton("三维应力云图");
+        m_stress->setObjectName("showBeamStress");
+        m_stress->setCheckable(true);
+        m_stress->setToolTip("求解成功后，在原梁上显示当前工况的弯曲正应力");
+        bar->addWidget(m_stress);
+        auto* deflection = new QPushButton("三维挠度云图");
+        deflection->setEnabled(false);
+        deflection->setToolTip("三维挠度显示尚未接入");
+        bar->addWidget(deflection);
         layout->addLayout(bar);
+        m_stressInfo = new QLabel;
+        m_stressInfo->setObjectName("beamStressInfo");
+        m_stressInfo->setTextFormat(Qt::PlainText);
+        m_stressInfo->setWordWrap(true);
+        layout->addWidget(m_stressInfo);
+
+        // 几何树可以单独隐藏或重绘原梁。只在云图开启时检查，避免留下孤立的色标。
+        auto* plotGuard = new QTimer(this);
+        connect(plotGuard, &QTimer::timeout, this, [this] {
+            if (m_plot && !m_plot->isDisplayed()) m_stress->setChecked(false);
+        });
+        connect(m_stress, &QPushButton::toggled, this, [this, plotGuard](bool checked) {
+            if (checked) plotGuard->start(250);
+            else plotGuard->stop();
+            updateStressPlot();
+        });
         connect(m_start, &QPushButton::clicked, this, &BeamSolverPage::start);
         connect(m_cases, QOverload<int>::of(&QComboBox::currentIndexChanged),
                 this, &BeamSolverPage::showCase);
         invalidate();
     }
 
+    BeamSolverPage::~BeamSolverPage() = default;
+
+    void BeamSolverPage::hideEvent(QHideEvent* event)
+    {
+        // 切换页面时恢复原梁，保留已经求出的数值。
+        m_stress->setChecked(false);
+        QWidget::hideEvent(event);
+    }
+
     void BeamSolverPage::invalidate()
     {
+        m_stress->setChecked(false);
+        m_stress->setEnabled(false);
+        m_stressInfo->hide();
+        if (m_beam)
+            disconnect(m_beam, &QObject::destroyed, this, &BeamSolverPage::invalidate);
+        m_beam.clear();
         m_input.cases.clear();
         m_pending.clear();
         m_results.clear();
@@ -106,7 +141,10 @@ namespace GUI
         invalidate();
         try
         {
-            m_input = m_readInput();
+            auto request = m_readInput();
+            m_input = std::move(request.input);
+            m_beam = request.beam;
+            connect(m_beam, &QObject::destroyed, this, &BeamSolverPage::invalidate);
             if (m_input.cases.empty()) throw QString("请先添加载荷工况。");
         }
         catch (const QString& error)
@@ -177,6 +215,7 @@ namespace GUI
             m_cases->addItem(text + (i == worst ? "（最大挠度）" : ""));
         }
         m_cases->setEnabled(true);
+        m_stress->setEnabled(true);
         m_cases->setCurrentIndex(worst);
         m_status->setText(m_results[worst].passes ? "所有工况均满足挠度限值。"
             : QString("存在超限工况，工况 %1 的挠度最大。").arg(worst + 1));
@@ -191,5 +230,33 @@ namespace GUI
         m_x->setText(QString::number(r.peakXMm, 'g', 9));
         m_limit->setText(QString::number(r.limitMm, 'g', 9));
         m_check->setText(r.passes ? "最大节点挠度 ≤ 限值，满足" : "最大节点挠度 > 限值，超限");
+        if (m_stress->isChecked()) updateStressPlot();
+    }
+
+    void BeamSolverPage::updateStressPlot()
+    {
+        m_plot.reset();
+        m_stressInfo->hide();
+        m_stress->setText("三维应力云图");
+        if (!m_stress->isChecked()) return;
+
+        const int index = m_cases->currentIndex();
+        try
+        {
+            if (!m_beam || index < 0 || index >= m_results.size())
+                throw QString("请先生成原梁并完成求解。");
+            const auto& result = m_results[index];
+            m_plot.reset(new BeamStressPlot);
+            m_plot->show(*m_beam, m_input, result);
+            m_stress->setText("关闭应力云图");
+            m_stressInfo->setText(QString("弯曲正应力 σₓ（梁单元）\n上缘受压 −%1 MPa，下缘受拉 +%1 MPa")
+                .arg(result.maxAbsStressMPa, 0, 'g', 5));
+        }
+        catch (const QString& message)
+        {
+            m_stress->setChecked(false);
+            m_stressInfo->setText(message);
+        }
+        m_stressInfo->show();
     }
 }

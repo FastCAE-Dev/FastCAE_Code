@@ -264,8 +264,7 @@ namespace GUI
         solverPage = new BeamSolverPage([this] {
             const auto data = readBeamInput();
             auto* box = checkOriginalBeam(data);
-            connect(box, &QObject::destroyed, solverPage, &BeamSolverPage::invalidate, Qt::UniqueConnection);
-            return data;
+            return BeamSolverPage::Request{data, box};
         });
         solver->addWidget(solverPage);
         solver->addStretch();

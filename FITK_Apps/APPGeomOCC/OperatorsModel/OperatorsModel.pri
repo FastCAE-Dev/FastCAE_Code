@@ -8,6 +8,7 @@ HEADERS += \
     $$PWD/BeamRecommendationDock.h \
     $$PWD/BeamSolver.h \
     $$PWD/BeamSolverPage.h \
+    $$PWD/BeamStressPlot.h \
     $$PWD/BeamProfile.h \
     $$PWD/OperCreateGeoManagerBase.h \
     $$PWD/OperUndoRedo.h \
@@ -47,6 +48,7 @@ SOURCES += \
     $$PWD/BeamRecommendationDock.cpp \
     $$PWD/BeamSolver.cpp \
     $$PWD/BeamSolverPage.cpp \
+    $$PWD/BeamStressPlot.cpp \
     $$PWD/BeamProfile.cpp \
     $$PWD/OperCreateGeoManagerBase.cpp \
     $$PWD/OperUndoRedo.cpp \
