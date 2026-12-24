@@ -1,6 +1,7 @@
 #include "BeamRecommendationDock.h"
 #include "BeamParameterPage.h"
 #include "BeamSolverPage.h"
+#include "BeamStressPlot.h"
 #include "FITK_Kernel/FITKAppFramework/FITKRunTimeSetting.h"
 #include "GUIFrame/BeamAnalysisData.h"
 #include "GUIFrame/BeamExportDialog.h"
@@ -21,6 +22,7 @@
 #include <QDir>
 #include <QFutureWatcher>
 #include <QSet>
+#include <QTemporaryDir>
 #include <QtConcurrent>
 #include <QRegularExpression>
 #include "BeamLoadWidget.h"
@@ -616,7 +618,11 @@ namespace GUI
 
         const bool ready = !result.ranked.empty() && !input.cases.empty();
         GUI::BeamAnalysisData data;
-        if (ready) data = buildAnalysis(input, result, nullptr);
+        if (ready)
+        {
+            data = buildAnalysis(input, result, nullptr);
+            data.imageNote = QStringLiteral("本次仅使用解析解，未生成三维云图。");
+        }
         else
         {
             data = GUI::beamCreateDemoAnalysis();
@@ -773,12 +779,90 @@ namespace GUI
         }
 
         GUI::BeamAnalysisData data = buildAnalysis(input, result, &solved);
+        attachReportImages(data, solved);
         if (!solveError.isEmpty())
             data.analysisName += QStringLiteral("（部分组使用解析解）");
 
         GUI::BeamExportDialog dialog(data, this);
         dialog.exec();
         refreshReportPage();
+    }
+
+    // 为报告截取各工况的三维云图；截图失败时降级为文字说明，不影响其余内容导出。
+    void BeamRecommendationDock::attachReportImages(GUI::BeamAnalysisData& data,
+                                                    const QHash<QString, BeamSolver::Result>& solved)
+    {
+        if (!imageDir) imageDir.reset(new QTemporaryDir);
+        if (!imageDir->isValid())
+        {
+            data.imageNote = QStringLiteral("无法创建临时目录，未生成三维云图。");
+            return;
+        }
+
+        Interface::FITKAbsGeoModelBox* box = nullptr;
+        try
+        {
+            box = checkOriginalBeam(input);
+        }
+        catch (const QString& reason)
+        {
+            data.imageNote = QStringLiteral("%1未生成三维云图。").arg(reason);
+            return;
+        }
+
+        QString lastError;
+        int index = 0;
+        for (int i = 0; i < input.cases.size(); ++i)
+        {
+            const auto it = solved.constFind(
+                reportRowKey(input.original.b_mm, input.original.h_mm, i));
+            if (it == solved.constEnd())
+            {
+                if (lastError.isEmpty()) lastError = QStringLiteral("缺少原梁的求解结果");
+                continue;
+            }
+
+            const BeamSolver::Result& result = it.value();
+            for (int fieldIndex = 0; fieldIndex < 2; ++fieldIndex)
+            {
+                const bool deflection = fieldIndex == 1;
+                const QString path = imageDir->filePath(
+                    QStringLiteral("beam-%1-%2.png").arg(++index).arg(deflection ? "d" : "s"));
+                try
+                {
+                    BeamStressPlot plot;
+                    plot.show(*box, input, result,
+                              deflection ? BeamStressPlot::Field::Deflection
+                                         : BeamStressPlot::Field::Stress);
+                    if (!plot.saveImage(path))
+                        throw QStringLiteral("三维视图截图失败，请确认原梁在三维窗口中可见");
+
+                    GUI::BeamReportImage image;
+                    image.loadN = input.cases[i].P_N;
+                    image.fieldText = deflection ? QStringLiteral("挠度云图") : QStringLiteral("应力云图");
+                    image.path = path;
+                    image.caption = deflection
+                        ? QStringLiteral("载荷 %1 N：竖向挠度分布，最大下挠 %2 mm，位于距左端 %3 mm 处")
+                              .arg(number(input.cases[i].P_N), solverValue(result.peakMm),
+                                   solverValue(result.peakXMm))
+                        : QStringLiteral("载荷 %1 N：弯曲正应力 σx 分布，最大绝对值 %2 MPa")
+                              .arg(number(input.cases[i].P_N),
+                                   solverValue(result.maxAbsStressMPa));
+                    data.images.append(image);
+                }
+                catch (const QString& reason)
+                {
+                    if (lastError.isEmpty()) lastError = reason;
+                }
+            }
+        }
+
+        if (data.images.isEmpty())
+            data.imageNote = QStringLiteral("%1，未生成三维云图。")
+                                 .arg(lastError.isEmpty() ? QStringLiteral("没有可用的求解结果")
+                                                          : lastError);
+        else if (!lastError.isEmpty())
+            data.imageNote = QStringLiteral("部分云图未生成：%1").arg(lastError);
     }
 
     Beam::Input BeamRecommendationDock::readBeamInput()

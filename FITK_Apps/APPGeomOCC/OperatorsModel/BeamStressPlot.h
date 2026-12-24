@@ -2,6 +2,7 @@
 
 #include "BeamSolver.h"
 #include <QPointer>
+#include <QString>
 #include <AIS_ColorScale.hxx>
 #include <Graphic3d_Group.hxx>
 #include <Prs3d_Presentation.hxx>
@@ -20,6 +21,9 @@ namespace GUI
         void show(Interface::FITKAbsGeoModelBox& box, const Beam::Input& input,
                   const BeamSolver::Result& result, Field field = Field::Stress);
         bool isDisplayed() const;
+
+        // 把当前三维视图导出为图片，供报告使用。返回是否成功。
+        bool saveImage(const QString& path, int width = 1600, int height = 1000);
 
     private:
         bool hasSurface() const;

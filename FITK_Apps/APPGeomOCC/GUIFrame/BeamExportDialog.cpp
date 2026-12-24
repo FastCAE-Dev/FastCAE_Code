@@ -10,6 +10,7 @@ BSD 3-Clause License. See the LICENSE file in the project root for details.
 #include "ui_BeamExportDialog.h"
 
 #include "BeamReportWriter.h"
+#include "BeamReportHtml.h"
 
 #include <QDir>
 #include <QFileDialog>
@@ -142,7 +143,7 @@ namespace GUI
     {
         const QString path = QFileDialog::getSaveFileName(
             this, QStringLiteral("选择报告保存位置"), m_Ui->lineEditPath->text(),
-            QStringLiteral("CSV 文件 (*.csv)"));
+            QStringLiteral("HTML 报告 (*.html)"));
         if (!path.isEmpty())
         {
             m_Ui->lineEditPath->setText(path);
@@ -165,10 +166,24 @@ namespace GUI
             return;
         }
 
-        QFileInfo info(path);
-        if (info.suffix().compare(QStringLiteral("csv"), Qt::CaseInsensitive) != 0)
+        if (m_Data.images.isEmpty())
         {
-            path += QStringLiteral(".csv");
+            const QString reason = m_Data.imageNote.isEmpty()
+                                       ? QStringLiteral("没有可用的三维云图")
+                                       : m_Data.imageNote;
+            const QMessageBox::StandardButton answer = QMessageBox::question(
+                this, QStringLiteral("缺少三维云图"),
+                QStringLiteral("本次报告不含三维云图：\n%1\n\n是否仍导出其余内容？").arg(reason),
+                QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+            if (answer != QMessageBox::Yes) return;
+        }
+
+        QFileInfo info(path);
+        QString suffix = info.suffix();
+        if (suffix.compare(QStringLiteral("html"), Qt::CaseInsensitive) != 0 &&
+            suffix.compare(QStringLiteral("htm"), Qt::CaseInsensitive) != 0)
+        {
+            path = info.absolutePath() + QLatin1Char('/') + info.completeBaseName() + QStringLiteral(".html");
             info.setFile(path);
         }
 
@@ -179,27 +194,39 @@ namespace GUI
             return;
         }
 
-        if (info.exists())
+        // 报告输出两份：带云图的 HTML 与原有 CSV 数据。
+        const QString htmlPath = info.absoluteFilePath();
+        const QString csvPath = info.absolutePath() + QLatin1Char('/') + info.completeBaseName() + QStringLiteral(".csv");
+
+        if (info.exists() || QFileInfo::exists(csvPath))
         {
             const QMessageBox::StandardButton answer = QMessageBox::question(
                 this, QStringLiteral("确认覆盖"),
-                QStringLiteral("文件已存在：\n%1\n\n是否覆盖？").arg(info.absoluteFilePath()),
+                QStringLiteral("以下文件已存在：\n%1\n%2\n\n是否覆盖？").arg(htmlPath, csvPath),
                 QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
             if (answer != QMessageBox::Yes) return;
         }
 
         QString error;
-        if (!beamWriteCsvReport(m_Data, info.absoluteFilePath(), error))
+        if (!beamWriteCsvReport(m_Data, csvPath, error))
         {
             showMessage(error, true);
             QMessageBox::critical(this, QStringLiteral("导出失败"), error);
             return;
         }
 
-        m_Ui->lineEditPath->setText(info.absoluteFilePath());
-        showMessage(QStringLiteral("已保存到 %1").arg(info.absoluteFilePath()), false);
+        QString htmlError;
+        if (!beamWriteHtmlReport(m_Data, htmlPath, htmlError))
+        {
+            showMessage(htmlError, true);
+            QMessageBox::critical(this, QStringLiteral("导出失败"), htmlError);
+            return;
+        }
+
+        m_Ui->lineEditPath->setText(htmlPath);
+        showMessage(QStringLiteral("已保存到 %1").arg(htmlPath), false);
         QMessageBox::information(this, QStringLiteral("导出成功"),
-                                 QStringLiteral("报告已保存到：\n%1").arg(info.absoluteFilePath()));
+                                 QStringLiteral("HTML 报告：\n%1\n\nCSV 数据：\n%2").arg(htmlPath, csvPath));
     }
 
     void BeamExportDialog::showMessage(const QString &text, bool error)
@@ -217,7 +244,7 @@ namespace GUI
         const QString stamp = m_Data.analysisTime.isValid()
                                   ? m_Data.analysisTime.toString(QStringLiteral("yyyyMMdd-hhmmss"))
                                   : QDateTime::currentDateTime().toString(QStringLiteral("yyyyMMdd-hhmmss"));
-        return QDir(dir).filePath(QStringLiteral("%1-%2.csv").arg(m_Data.analysisName, stamp));
+        return QDir(dir).filePath(QStringLiteral("%1-%2.html").arg(m_Data.analysisName, stamp));
     }
 
 }  // namespace GUI

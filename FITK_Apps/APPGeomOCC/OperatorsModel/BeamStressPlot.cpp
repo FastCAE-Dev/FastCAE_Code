@@ -17,6 +17,7 @@
 #include <Graphic3d_AspectFillArea3d.hxx>
 #include <Graphic3d_TransformPers.hxx>
 #include <QAction>
+#include <QFileInfo>
 #include <cmath>
 
 namespace
@@ -193,6 +194,13 @@ namespace GUI
     bool BeamStressPlot::isDisplayed() const
     {
         return m_window && hasSurface() && m_presentation->IsDisplayed() && m_presentation->IsVisible();
+    }
+
+    bool BeamStressPlot::saveImage(const QString& path, int width, int height)
+    {
+        if (!m_window || path.isEmpty()) return false;
+        m_window->saveImage(path, width, height);
+        return QFileInfo::exists(path);
     }
 
     BeamStressPlot::~BeamStressPlot()

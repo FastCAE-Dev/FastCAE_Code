@@ -25,6 +25,7 @@ set(HEADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/BeamAnalysisData.h
     ${CMAKE_CURRENT_SOURCE_DIR}/BeamExportDialog.h
     ${CMAKE_CURRENT_SOURCE_DIR}/BeamReportWriter.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/BeamReportHtml.h
 )
 
 set(SOURCES
@@ -37,6 +38,7 @@ set(SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/BeamAnalysisData.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/BeamExportDialog.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/BeamReportWriter.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/BeamReportHtml.cpp
 )
 
 set(UI_FILES
