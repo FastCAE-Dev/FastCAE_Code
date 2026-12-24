@@ -1,4 +1,8 @@
-// Compile with ../OperatorsModel/BeamRecommendation.cpp (C++17).
+// C++17 + Qt5Core + BeamRecommendation.cpp + BeamSolver.cpp.
+// Supply the OpenRadioss directory to also run integration checks.
+#include "../OperatorsModel/BeamSolver.h"
+#include <QCoreApplication>
+#include <QTemporaryDir>
 #include "../OperatorsModel/BeamRecommendation.h"
 #include <cmath>
 #include <iostream>
@@ -27,8 +31,79 @@ namespace
     }
 }
 
-int main()
+void solverChecks(const QDir& root)
 {
+    Beam::Input in;
+    in.cases = {{1500, 300, true}, {1500, 600}, {1000, 317}};
+    in.candidates = {{30, 65}, {30, 50}, {30, 60}, {30, 55}, {30, 60}};
+    const auto batch = Beam::recommendWithSolver(in, root);
+    require(batch.best() && batch.original.worst == 1 && !batch.original.passes, "Worst case");
+    const auto& best = *batch.best();
+    require(best.worst == 1 && best.rows.size() == 3 && batch.ranked.size() == 5, "Incomplete batch");
+    near(best.section.h_mm, 60.);
+    near(batch.ranked.at(1).section.h_mm, 60.);
+    near(batch.original.peak().peak_mm, .864);
+    near(best.peak().peak_mm, .5);
+    near(best.peak().left_N, 750.);
+    near(batch.original.rows[0].right_N, 750.);
+    std::cout.precision(10);
+    std::cout << "Original " << batch.original.peak().peak_mm << " mm, recommended "
+              << best.section.b_mm << " x " << best.section.h_mm << " mm, "
+              << best.peak().peak_mm << " mm" << std::endl;
+    Beam::Input beam = in;
+    beam.original = best.section;
+    for (int k : {0, 2})
+    {
+        const auto expected = BeamSolver::solveOne(beam, in.cases[k], root);
+        const auto& row = best.rows.at(k);
+        near(row.peak_mm, expected.peakMm);
+        near(row.peak_x_mm, expected.peakXMm);
+        near(row.stress_MPa, expected.maxAbsStressMPa);
+        near(row.moment_Nmm, expected.maxAbsStressMPa * 2. * best.section.inertia() / best.section.h_mm);
+        near(std::abs(row.stressAt(row.stressPeakX())), expected.maxAbsStressMPa);
+        require(row.nodeXMm == expected.nodeXMm && row.nodeXMm.contains(in.cases[k].x_mm), "Wrong mesh");
+        for (int i = 0; i < row.nodeXMm.size(); ++i)
+        {
+            near(row.deflectionAt(row.nodeXMm[i]), expected.nodeDownMm[i]);
+            near(row.stressAt(row.nodeXMm[i]), expected.bottomStressMPa[i]);
+            if (i == 0) continue;
+            const double x = (row.nodeXMm[i-1] + row.nodeXMm[i]) / 2.;
+            near(row.deflectionAt(x), (expected.nodeDownMm[i-1] + expected.nodeDownMm[i]) / 2.);
+            near(row.stressAt(x), (expected.bottomStressMPa[i-1] + expected.bottomStressMPa[i]) / 2.);
+        }
+    }
+    in.cases = {{1500, 600}};
+    in.candidates = {{30, 50}, {30, 55}};
+    require(!Beam::recommendWithSolver(in, root).best(), "No feasible candidate");
+    in.candidates = {{30, 50}};
+    in.limit_mm = .863999;
+    require(Beam::recommendWithSolver(in, root).best() && !Beam::recommend(in).best(), "Solver must decide");
+    auto reject = [&](const QDir& dir, const QString& why, const std::atomic_bool* stop = nullptr) {
+        try { Beam::recommendWithSolver(in, dir, stop); }
+        catch (const QString& e) { if (e.contains(why)) return; throw; }
+        throw std::runtime_error("Partial result accepted");
+    };
+    QTemporaryDir empty;
+    require(empty.isValid(), "Temporary directory");
+    reject(QDir(empty.path()), "starter_win64.exe");
+    const std::atomic_bool stop{true};
+    reject(root, "输入已变化", &stop);
+    in.cases.push_back({1500, 700, true});
+    reject(root, "工况 2");
+    in.cases.resize(1);
+    in.E_MPa = 123456;
+    reject(root, "预设材料");
+}
+
+int main(int argc, char** argv)
+{
+    QCoreApplication app(argc, argv);
+    if (argc == 2)
+    {
+        try { solverChecks(QDir(app.arguments().at(1))); }
+        catch (const QString& error) { std::cerr << error.toUtf8().constData() << std::endl; return 1; }
+        catch (const std::exception& error) { std::cerr << error.what() << std::endl; return 1; }
+    }
     Beam::Input in;
     in.cases = {{1500, 600}, {500, 600}, {1000, 600}};
     in.candidates = {{30, 65}, {30, 50}, {30, 60}, {30, 55}};

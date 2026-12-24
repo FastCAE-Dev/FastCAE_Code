@@ -1,4 +1,7 @@
 #include "BeamRecommendation.h"
+#include "BeamSolver.h"
+#include <map>
+#include <utility>
 
 #include <algorithm>
 #include <cmath>
@@ -36,21 +39,82 @@ namespace Beam
             return {peak, x, center, left, right, M, stress};
         }
 
-        Check check(const Input& in, Section s)
+        void validateSection(Section s)
         {
             if (!positive(s.b_mm) || !positive(s.h_mm) || !positive(s.area()) || !positive(s.inertia()))
                 throw std::invalid_argument("Invalid section");
+        }
+
+        double interpolate(const QVector<double>& xs, const QVector<double>& ys, double x)
+        {
+            if (xs.isEmpty() || xs.size() != ys.size() || !std::isfinite(x)
+                || x < xs.first() || x > xs.last())
+                throw std::out_of_range("Invalid station or missing solver data");
+            const int i = int(std::lower_bound(xs.cbegin(), xs.cend(), x) - xs.cbegin());
+            if (xs[i] == x) return ys[i];
+            const double t = (x - xs[i - 1]) / (xs[i] - xs[i - 1]);
+            return ys[i - 1] + t * (ys[i] - ys[i - 1]);
+        }
+
+        Check check(const Input& in, Section s, const QDir* root, const std::atomic_bool* cancelled)
+        {
             Check result;
             result.section = s;
-            for (const auto& c : in.cases)
+            result.passes = true;
+            Input beam;
+            beam.L_mm = in.L_mm;
+            beam.original = s;
+            beam.E_MPa = in.E_MPa;
+            beam.limit_mm = in.limit_mm;
+            for (const auto& load : in.cases)
             {
-                result.rows.push_back(solve(in, s, c));
+                if (cancelled && cancelled->load()) throw QString("输入已变化，请重新计算。");
+                if (root)
+                {
+                    try
+                    {
+                        const auto nodes = BeamSolver::solveOne(beam, load, *root);
+                        Response r{};
+                        r.nodeXMm = nodes.nodeXMm;
+                        r.nodeDownMm = nodes.nodeDownMm;
+                        r.bottomStressMPa = nodes.bottomStressMPa;
+                        r.peak_mm = nodes.peakMm;
+                        r.peak_x_mm = nodes.peakXMm;
+                        r.center_mm = r.deflectionAt(in.L_mm / 2.);
+                        r.stress_MPa = nodes.maxAbsStressMPa;
+                        r.moment_Nmm = r.stress_MPa * (2. * s.inertia() / s.h_mm);
+                        // 当前求解器未返回支座反力，按简支梁静力平衡计算。
+                        r.left_N = load.symmetricPair ? load.P_N / 2. : load.P_N * ((in.L_mm - load.x_mm) / in.L_mm);
+                        r.right_N = load.symmetricPair ? load.P_N / 2. : load.P_N * (load.x_mm / in.L_mm);
+                        result.rows.push_back(std::move(r));
+                        result.passes = result.passes && nodes.passes;
+                    }
+                    catch (const QString& error)
+                    {
+                        throw QString("截面 %1 × %2 mm，工况 %3 求解失败。%4")
+                            .arg(s.b_mm).arg(s.h_mm).arg(int(result.rows.size()) + 1).arg(error);
+                    }
+                }
+                else
+                {
+                    result.rows.push_back(solve(in, s, load));
+                    result.passes = result.passes && withinLimit(result.rows.back().peak_mm, in.limit_mm);
+                }
                 if (result.rows.back().peak_mm > result.peak().peak_mm)
-                    result.worst = static_cast<int>(result.rows.size()) - 1;
+                    result.worst = int(result.rows.size()) - 1;
             }
-            result.passes = withinLimit(result.peak().peak_mm, in.limit_mm);
             return result;
         }
+    }
+
+    double Response::deflectionAt(double x) const { return interpolate(nodeXMm, nodeDownMm, x); }
+    double Response::stressAt(double x) const { return interpolate(nodeXMm, bottomStressMPa, x); }
+
+    double Response::stressPeakX() const
+    {
+        const auto it = std::max_element(bottomStressMPa.cbegin(), bottomStressMPa.cend(),
+            [](double a, double b) { return std::abs(a) < std::abs(b); });
+        return nodeXMm.at(int(it - bottomStressMPa.cbegin()));
     }
 
     Station atPosition(double L, double E, Section s, LoadCase load, double x)
@@ -75,25 +139,57 @@ namespace Beam
         return {deflection, moment, moment * s.h_mm / (2. * s.inertia())};
     }
 
-    Result recommend(const Input& in)
+    static Result evaluate(const Input& in, const QDir* root, const std::atomic_bool* cancelled)
     {
         if (!positive(in.L_mm) || !positive(in.E_MPa) || !positive(in.limit_mm)
             || in.cases.empty() || in.candidates.empty())
             throw std::invalid_argument("Invalid beam or empty batch");
-        for (const auto& c : in.cases)
+        validateSection(in.original);
+        for (const auto& s : in.candidates) validateSection(s);
+        for (size_t i = 0; i < in.cases.size(); ++i)
+        {
+            const auto& c = in.cases[i];
             if (!positive(c.P_N) || !std::isfinite(c.x_mm) || c.x_mm < 0. || c.x_mm > in.L_mm
-                || (c.symmetricPair && c.x_mm > in.L_mm / 2.))
+                || (c.symmetricPair && c.x_mm > in.L_mm / 2.)
+                || (root && (c.x_mm == 0. || c.x_mm == in.L_mm)))
+            {
+                if (root) throw QString("请检查工况 %1 的载荷，载荷应在两支座之间。双堆请填写左侧位置。").arg(int(i) + 1);
                 throw std::invalid_argument("Invalid load or position");
+            }
+        }
 
         Result result;
-        result.original = check(in, in.original);
+        result.original = check(in, in.original, root, cancelled);
+        // 仅在本批输入内复用相同截面，保留候选表的每一行。
+        result.ranked.reserve(in.candidates.size());
+        std::map<std::pair<double, double>, const Check*> solved;
+        solved[{in.original.b_mm, in.original.h_mm}] = &result.original;
         for (const auto& s : in.candidates)
-            result.ranked.push_back(check(in, s));
+        {
+            auto& cached = solved[{s.b_mm, s.h_mm}];
+            if (cached) result.ranked.push_back(*cached);
+            else
+            {
+                result.ranked.push_back(check(in, s, root, cancelled));
+                cached = &result.ranked.back();
+            }
+        }
+        if (cancelled && cancelled->load()) throw QString("输入已变化，请重新计算。");
         std::stable_sort(result.ranked.begin(), result.ranked.end(), [](const Check& a, const Check& b) {
             if (a.passes != b.passes) return a.passes;
             if (a.section.area() != b.section.area()) return a.section.area() < b.section.area();
             return a.peak().peak_mm < b.peak().peak_mm;
         });
         return result;
+    }
+
+    Result recommend(const Input& in)
+    {
+        return evaluate(in, nullptr, nullptr);
+    }
+
+    Result recommendWithSolver(const Input& in, const QDir& root, const std::atomic_bool* cancelled)
+    {
+        return evaluate(in, &root, cancelled);
     }
 }
