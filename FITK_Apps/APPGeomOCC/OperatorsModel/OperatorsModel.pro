@@ -20,6 +20,7 @@ unix {
     INCLUDEPATH += $$PWD/../Tools/Linux64/qwt/include
     LIBS += -L$$PWD/../Tools/Linux64/qwt/lib -lqwt
 }
+include($$PWD/../OperatorsGUI/occ.pri)
 include(./OperatorsModel.pri)
 
 win32{
@@ -42,6 +43,8 @@ win32{
         -lFITKInterfaceGeometry \
         -lOperatorsInterface \
         -lFITKPlotWindow \
+        -lGraphDataProvider \
+        -lFITKOCCGraphAdaptor \
         -lFITKRenderWindowOCC \
         -lPickDataProvider \
         -lFITKInterfaceGeoIOHDF5 \
@@ -65,6 +68,8 @@ win32{
         -lFITKInterfaceGeometry \
         -lOperatorsInterface \
         -lFITKPlotWindow \
+        -lGraphDataProvider \
+        -lFITKOCCGraphAdaptor \
         -lFITKRenderWindowOCC \
         -lPickDataProvider \
         -lFITKInterfaceGeoIOHDF5 \
@@ -95,6 +100,8 @@ unix{
         -lFITKInterfaceGeometry \
         -lOperatorsInterface \
         -lFITKPlotWindow \
+        -lGraphDataProvider \
+        -lFITKOCCGraphAdaptor \
         -lFITKRenderWindowOCC \
         -lPickDataProvider \
         -lFITKInterfaceGeoIOHDF5 \

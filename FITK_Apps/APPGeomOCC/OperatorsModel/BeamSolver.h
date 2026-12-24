@@ -20,6 +20,10 @@ namespace BeamSolver
         // 保留各节点的数据，供后续绘制挠度云图。
         QVector<double> nodeXMm;
         QVector<double> nodeDownMm;
+
+        // 梁下缘弯曲正应力，拉为正。上缘取相反数，中性轴为零。
+        QVector<double> bottomStressMPa;
+        double maxAbsStressMPa = 0.;
     };
 
     // 从工作线程调用。root 为 OpenRadioss 安装目录，失败时抛出 QString。
