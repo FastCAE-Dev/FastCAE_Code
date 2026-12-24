@@ -48,6 +48,17 @@ namespace GUI
     };
 
     /**
+     * @brief  报告中附带的一张三维云图。
+     */
+    struct BeamReportImage
+    {
+        double loadN = 0.0;      // 所属工况载荷
+        QString fieldText;       // 应力云图 / 挠度云图
+        QString path;            // 临时 PNG 文件路径
+        QString caption;         // 图注
+    };
+
+    /**
      * @brief  计算任务状态。只有 Ready 状态允许导出。
      */
     enum class BeamJobState
@@ -90,6 +101,10 @@ namespace GUI
         QList<double> candidateHeightsMm;
         QList<BeamResultRow> results;
         BeamJobState state = BeamJobState::NotRun;
+
+        // 随报告导出的三维云图；imageNote 说明未生成云图的原因。
+        QList<BeamReportImage> images;
+        QString imageNote;
 
         // 数据来源统计，用于报告与界面说明。
         int solvedRowCount = 0;

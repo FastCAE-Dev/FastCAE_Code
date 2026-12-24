@@ -2,10 +2,14 @@
 
 #include "BeamRecommendation.h"
 #include "BeamSolver.h"
+#include "GUIFrame/BeamAnalysisData.h"
 #include <QDockWidget>
+#include <QHash>
 #include <QVector>
 #include <atomic>
 #include <memory>
+
+class QTemporaryDir;
 
 class QComboBox;
 class QLabel;
@@ -36,6 +40,9 @@ namespace GUI
         void solveNextTask();
         void finishBatchSolve();
         void resetSolveTasks();
+        // 为报告截取各工况的三维应力、挠度云图。
+        void attachReportImages(GUI::BeamAnalysisData& data,
+                                const QHash<QString, BeamSolver::Result>& solved);
         void showRecommendation();
         void refreshReportPage();
         void createGeometry();
@@ -58,6 +65,7 @@ namespace GUI
         bool cancelSolve{ false };
         bool openAfterSolve{ false };
         QString solveError;
+        std::unique_ptr<QTemporaryDir> imageDir;
 
         BeamSolverPage* solverPage{ nullptr };
         QTabWidget* tabs;
