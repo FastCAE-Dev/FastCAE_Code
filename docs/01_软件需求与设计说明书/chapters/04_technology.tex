@@ -1,0 +1,175 @@
+% 主文件使用 ctexart。前三章尚未填齐时，单独预览仍从第 4 节开始。
+\clearpage
+\ifnum\value{section}<3\relax
+  \setcounter{section}{3}
+\fi
+\section{开发环境与关键技术设计}
+\label{sec:beam-technology}
+
+\subsection{软件开发环境}
+
+横梁设计功能集成在 FastCAE 几何建模程序 \texttt{APPGeomOCC} 中。
+项目使用 C++ 实现横梁建模、工况计算和截面选型，用 Qt 构建操作界面。
+表~\ref*{tab:beam-tools} 列出 Windows 版本的开发与运行配置。
+
+\begin{table}[htbp]
+  \centering
+  \caption{横梁设计模块的开发与运行环境}
+  \label{tab:beam-tools}
+  \small
+  \begin{tabular}{@{}p{2.5cm}p{5.1cm}p{7.0cm}@{}}
+    \toprule
+    环节 & 工具与组件 & 在项目中的用途 \\
+    \midrule
+    编译 & \raggedright Windows x64、MSVC\newline Visual Studio 2022
+        & 编译 C++ 源文件，生成几何建模主程序和动态链接库。 \\
+    界面与并发 & \raggedright Qt 5.14.2\newline Widgets、Concurrent
+        & 组织停靠面板和表格，在工作线程中执行求解任务。 \\
+    构建与部署 & CMake、Ninja、Python 3
+        & 配置依赖、增量编译，并将程序和依赖库部署到运行目录。 \\
+    几何与绘图 & \raggedright Open CASCADE（OCC）\newline FITKPlotWindow、Qwt
+        & 创建横梁实体，在原生绘图窗口中显示沿梁分布曲线。 \\
+    有限元分析 & OpenRadioss（Win64）
+        & 预处理梁模型，计算位移和单元内力，转换时程数据。 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+“08 横梁设计一键编译启动”脚本同步源码并完成构建和部署。
+“01 几何建模”直接启动已部署的版本。两个脚本均不下载求解器，运行前需单独部署
+OpenRadioss 及其依赖库。
+
+\subsection{FastCAE 二次开发技术路线}
+
+\textbf{复用主窗口与命令机制。}
+将“横梁设计”菜单和六个页面入口注册到 FastCAE 的操作器仓库。
+触发菜单时，\texttt{OperBeamDesign} 在主窗口右侧创建或重新显示同一个
+\texttt{BeamRecommendationDock}，各页面共享本次设计的输入。
+切换页面时，用户可以保留已填好的尺寸和工况。
+
+\textbf{区分几何模型与计算模型。}
+参数页给出跨度、截面宽高、弹性模量和挠度限值，载荷页将各工况的总力统一为牛顿，质量输入按每千克 $9.80665$ 牛顿换算。
+“求解计算”先核对原梁实体与输入尺寸是否一致。“尺寸推荐”直接按各候选截面的尺寸
+建立一维梁单元模型，无需逐个创建三维实体。用户确认推荐方案后，
+程序再通过 FITK 几何工厂创建长方体，将其加入几何树并刷新视图。
+
+\textbf{保持界面与计算结果一致。}
+程序将本次输入复制到后台任务，由 \texttt{QFutureWatcher} 通知界面接收结果。
+若用户在计算期间修改了参数、载荷或候选截面，程序清空旧结果，
+在下一工况开始前或任务结束时检查取消标记，防止旧数据覆盖新输入。
+
+\clearpage
+\subsection{OpenRadioss 求解器集成方案}
+
+原梁求解和尺寸推荐共用 \texttt{BeamSolver::solveOne}，每次只计算一个截面的一种工况。
+尺寸推荐函数 \texttt{Beam::recommendWithSolver} 逐一提交截面与工况组合，每次求解使用独立临时目录。
+程序通过 \texttt{QProcess} 依次启动三个外部程序，检查退出状态和输出文件，流程见图~\ref*{fig:beam-solver}。
+读取结果后，界面只使用内存中的数据，临时文件随任务结束清理。
+
+\begin{figure}[htbp]
+  \centering
+  \begingroup
+  \small
+  \setlength{\unitlength}{1mm}
+  \begin{picture}(154,99)
+    \linethickness{0.5pt}
+    \put(1,88){\framebox(98,10){校验截面、材料和工况，建立梁单元模型}}
+    \put(50,88){\vector(0,-1){6}}
+    \put(1,72){\framebox(98,10){写入 \texttt{beam\_0000.rad} 和 \texttt{beam\_0001.rad}}}
+    \put(50,72){\vector(0,-1){6}}
+    \put(1,56){\framebox(98,10){Starter 检查模型，生成重启动文件}}
+    \put(50,56){\vector(0,-1){6}}
+    \put(1,40){\framebox(98,10){Engine 执行加载与保载，输出时程 \texttt{beamT01}}}
+    \put(50,40){\vector(0,-1){6}}
+    \put(1,24){\framebox(98,10){\texttt{th\_to\_csv} 将时程转换为 \texttt{beamT01.csv}}}
+    \put(50,24){\vector(0,-1){6}}
+    \put(1,1){\framebox(98,17){\shortstack{读取节点位移与单元内力\\[2pt]检查采样完整性和保载稳定性}}}
+    \put(99,5){\vector(1,0){15}}
+    \put(99,5.5){\makebox(15,6){通过}}
+    \put(114,0){\framebox(39,12){\shortstack{返回节点挠度、\\[2pt]应力和判定结果}}}
+    \put(99,16){\line(1,0){34.5}}
+    \put(133.5,16){\vector(0,1){17}}
+    \put(134,21){\makebox(19,6){未通过}}
+    \put(99,61){\line(1,0){7}}
+    \put(99,29){\line(1,0){7}}
+    \put(106,29){\line(0,1){37}}
+    \put(99,45){\line(1,0){7}}
+    \put(114,33){\framebox(39,24){\shortstack{中止本次求解\\[3pt]向界面返回\\[2pt]失败原因}}}
+    \put(98,67){\makebox(44,13){\shortstack{进程异常或\\[2pt]输出文件缺失}}}
+    \put(106,66){\line(1,0){27.5}}
+    \put(133.5,66){\scalebox{1.5}{\vector(0,-1){6}}}
+  \end{picture}
+  \endgroup
+  \caption{OpenRadioss 求解器调用流程（单截面、单工况）}
+  \label{fig:beam-solver}
+\end{figure}
+
+\textbf{网格与载荷。}
+程序按预设弹性模量匹配材料密度和泊松比。梁轴沿 $X$ 方向，宽度和高度分别沿 $Y$、$Z$ 方向。模型采用左端铰支、右端滚支，
+沿跨度划分为 20 个梁单元、21 个节点。程序将邻近节点移至实际加载位置，
+使载荷坐标与用户输入一致。单堆在 $x=a$ 处施加总力 $P$，
+双堆在 $a$ 和 $L-a$ 处各施加 $P/2$，两堆在跨中重合时只施加一次总力。
+
+\textbf{准静态结果提取。}
+默认算例的原梁在前 300\,ms 内平滑加载，随后保载 60\,ms。
+其他梁按跨度、截面高度、密度和弹性模量缩放时长。程序对保载段的节点竖向位移（\texttt{DZ}）取负后求平均，使向下挠度为正。保载段至少需有 115 个采样点，
+各节点的挠度波动范围须小于峰值挠度的 $0.5\%$，
+动能与转动能之和相对内能的比值须始终小于 $0.1\%$。
+若检查失败，程序报告求解异常，避免把振动中的瞬时峰值用于选型。
+
+\clearpage
+\subsection{横梁分析与尺寸推荐原理}
+
+\textbf{截面特性与挠度。}
+设简支梁跨度为 $L$，实心矩形截面的宽度为 $b$、高度为 $h$，材料弹性模量为 $E$。
+截面积 $A$、绕截面中性轴的惯性矩 $I$ 和抗弯截面模量 $W$ 分别为
+\[
+  A=bh,\qquad I=\frac{bh^3}{12},\qquad W=\frac{2I}{h}=\frac{bh^2}{6}.
+\]
+在跨中单点载荷 $P$ 作用下，按简支梁小挠度理论，跨中挠度为
+$w_{\rm mid}=PL^3/(48EI)$。这给出了对称工况的核对基准。
+偏载时最大挠度未必在跨中，选型程序始终比较求解器返回的各节点挠度。
+
+\textbf{由单元内力得到下缘应力。}
+程序从时程文件读取梁单元弯矩 \texttt{M2} 和剪力 \texttt{F3}，统一符号后，
+由单元中点弯矩 $M_c$、剪力 $V$ 和单元长度 $\ell$ 得到两端弯矩
+$M_c\mp V\ell/2$。内部节点取相邻两单元端弯矩的平均值，再对保载段取平均。
+两支座的弯矩取零。节点 $i$ 的下缘弯曲正应力为 $\sigma_i=M_i/W$，受拉为正。
+结果页用 $M_i=\sigma_i W$ 还原弯矩，节点之间采用线性插值显示曲线读数。
+
+\textbf{多工况选型。}
+对候选截面 $s$，记 $w_{s,k,i}$ 为工况 $k$ 下节点 $i$ 的保载平均挠度。
+给定挠度限值 $w_{\rm lim}$，最不利挠度及合格条件为
+\[
+  w_s^{\max}=\max_k\max_i w_{s,k,i},\qquad
+  w_s^{\max}\leq w_{\rm lim}.
+\]
+程序先计算原梁作为对照，再逐一检查候选截面。同一批次内，宽高相同的截面复用计算结果。
+在全部工况均合格的候选中优先选择截面积最小者。面积相同时选择最不利挠度较小者。
+若两项均相同，保留输入顺序。若无合格截面，界面提示调整候选尺寸或工况。
+
+\textbf{默认算例。}
+取 $L=1200$\,mm、$E=200000$\,MPa，跨中施加 $1500$\,N 的集中力，
+挠度限值为 $0.6$\,mm。表~\ref*{tab:beam-example} 按截面高度列出 OpenRadioss
+计算结果。表中数值经过舍入，程序按未舍入的挠度判定。
+
+\begin{table}[htbp]
+  \centering
+  \caption{跨中集中载荷下的候选截面对比}
+  \label{tab:beam-example}
+  \small
+  \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrl@{}}
+    \toprule
+    截面（mm） & 面积（mm$^2$） & 最大挠度（mm） & 下缘最大应力（MPa） & 判定 \\
+    \midrule
+    $30\times50$ & 1500 & 0.8640 & 36.00 & 超限（原梁） \\
+    $30\times55$ & 1650 & 0.6491 & 29.75 & 超限 \\
+    $30\times60$ & 1800 & 0.5000 & 25.00 & \textbf{合格，推荐} \\
+    $30\times65$ & 1950 & 0.3933 & 21.30 & 合格 \\
+    \bottomrule
+  \end{tabular*}
+\end{table}
+
+高度为 60\,mm 和 65\,mm 的两个截面均合格。前者截面积少 $150$\,mm$^2$，
+因此推荐 $30\times60$\,mm。该推荐只适用于给定的候选集和载荷工况。
+当前模型不计梁自重，显示的应力供分析参考，选型过程未作强度和稳定性校核。
