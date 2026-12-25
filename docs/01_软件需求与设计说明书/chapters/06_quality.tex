@@ -1,0 +1,57 @@
+% !TeX root = ../main.tex
+\clearpage
+\section{非功能需求与质量保障}
+\label{sec:beam-quality}
+
+% 6.1 和 6.2 在此处补充。两节齐备后，下面的编号保护将自动失效。
+\ifnum\value{subsection}<2\relax
+  \setcounter{subsection}{2}
+\fi
+\subsection{AI Agent 辅助代码审查}
+\label{subsec:beam-ai-review}
+
+横梁参数、载荷工况与求解结果由多个模块共用。即使代码可以编译，修改一处工况判断也可能导致报告漏项。
+为在合并前发现这类问题，\textbf{项目负责人赵博文独立开发了 AI Agent 辅助代码审查工具 \texttt{code\_value}}。
+工具采用 ReAct（Reasoning and Acting）架构，模型在判断风险的过程中按需查阅代码，评审人员据此选择需要复测的工况。
+
+\noindent\textbf{（1）审查架构与数据来源。}
+评审人员在本机按 GitHub 拉取请求（PR）编号启动审查。如图~\ref*{fig:review-architecture} 所示，数据采集模块读取提交记录，以两条分支的共同祖先为比较基线，固定本次待审提交。工具只对 \texttt{.cpp}、\texttt{.h} 和 \texttt{.hpp} 文件的差异分块，分别标注旧版删除行和新版新增行的行号。
+
+\begin{figure}[!ht]
+  \centering
+  \input{figures/06_review_architecture}
+  \caption{基于 ReAct 的代码审查架构}
+  \label{fig:review-architecture}
+\end{figure}
+
+\noindent\textbf{（2）ReAct 审查循环。}
+控制器逐块向语言模型提供差异。模型先判断本次修改可能影响哪些功能，再选择动作。
+例如，发现工况判断条件发生变化时，模型可请求检索函数名（\texttt{search}），再读取新旧版本的调用代码（\texttt{read\_context}）。控制器只允许在本次变更文件内查询，并将查到的代码和行号作为观察结果返回。
+模型据此决定继续取证或结束本块审查（\texttt{finish}）。没有充分证据时，应返回空意见列表。
+
+\noindent\textbf{（3）证据校验与覆盖检查。}
+工具重点检查输入边界、工况区分、求解失败后的界面状态及报告数据一致性。
+控制器逐条核对文件、版本和行号，要求意见指向实际增删的代码行，并给出优先级、影响和建议。引用无效时，控制器要求模型纠正。行号校验只能确认代码位置，缺陷是否成立仍需人工验证。
+
+只有全部待审代码块均返回有效结果，且范围内没有跳过的文件，工具才标记“审查完成”。例如，七个代码块中有一个因轮次耗尽而未完成，即使其余六块均无意见，也应标记“部分完成”，提示评审人补审。
+
+\clearpage
+\noindent\textbf{（4）从提交 PR 到评审结束。}
+提交人说明修改目的和自测结果，另一名组员按图~\ref*{fig:review-workflow} 复核。
+工具生成本地 HTML 报告，记录 PR 编号、比较版本、已审代码块数与总数。只有审查完整且发布前确认基线与待审提交均未变化，才可按配置向 PR 发布摘要。
+
+\begin{figure}[!ht]
+  \centering
+  \input{figures/06_review_workflow}
+  \caption{含 C++ 变更的 PR 审查、整改与复核流程}
+  \label{fig:review-workflow}
+\end{figure}
+
+\noindent\textbf{（5）用工程算例验证审查意见。}
+以报告导出为例，若某次改动只按总载荷判断工况是否重复，Agent 应检查判断条件及其调用位置，指出可能遗漏结果的代码行。
+评审人可在同一根跨度为 $1200\,\mathrm{mm}$ 的横梁上设置两个独立工况，均施加 $1500\,\mathrm{N}$ 的集中力，作用点分别距左支座 $300\,\mathrm{mm}$ 和 $600\,\mathrm{mm}$。
+报告应分别保留两组结果，载荷位置、最大挠度与校核结论均应和对应工况的界面数据一致。若出现漏项，提交人修复后应重跑这两个工况，并保留修复前后的报告作为复测依据。
+
+\noindent\textbf{（6）处理意见与留存证据。}
+对已确认的问题，提交人应在 PR 中关联缺陷编号、修复提交与复测记录。对误报，评审人应说明判定依据。
+即使 Agent 没有提出意见，仍须完成人工评审和相关测试。项目负责人赵博文应核对评审与测试针对的版本是否为最新提交，确认问题均已处理且相关测试通过后，方可合并。
