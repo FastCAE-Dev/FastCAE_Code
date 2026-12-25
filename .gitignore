@@ -30,6 +30,13 @@ qrc_*.cpp
 generate/
 output/
 build/
+
+# Track final course reports while ignoring other generated output.
+!/docs/**/output/
+/docs/**/output/**
+!/docs/**/output/pdf/
+!/docs/**/output/pdf/*.pdf
+
 # Local dependencies and generated Windows working copies
 /FastCAE-Windows/Tools/Win64/
 /FastCAE-Windows/Tools/Resources/
@@ -46,4 +53,4 @@ build/
 /FITK_Apps/AppFlowPHengLEI/Doc/
 /FITK_Apps/APPRadioss/SimpleHttpClient/test_polydata.vtk
 
-fastcae绘图.ppt
+/fastcae绘图.ppt
