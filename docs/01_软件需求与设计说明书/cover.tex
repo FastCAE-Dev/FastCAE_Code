@@ -1,0 +1,48 @@
+% !TeX root = main.tex
+% 组号和学号填在下方对应的花括号内。
+\newcommand{\groupNumber}{7} % 小组编号
+\newcommand{\idZhao}{202400202008}      % 赵博文
+\newcommand{\idWang}{202400202010}      % 王旋
+\newcommand{\idLi}{202400202006}        % 李志远
+\newcommand{\idZhou}{202400202021}      % 周一凡
+\newcommand{\idXiao}{202400202029}      % 肖嘉仪
+\newcommand{\idChen}{202400202041}      % 陈晓艳
+
+% 学号为空时留一条填写线，已填写的学号直接排印。
+\newcommand{\studentID}[1]{%
+  \if\relax#1\relax
+    \raisebox{-.25em}{\rule{3.45cm}{.4pt}}%
+  \else
+    #1%
+  \fi
+}
+\begin{titlepage}
+  \centering
+  \vspace*{1.35cm}
+  {\large 《\courseName》课程设计\par}
+  \vspace{2.35cm}
+  {\LARGE\bfseries \beamTitle\par}
+  \vspace{.55cm}
+  {\Large\bfseries 软件需求与设计说明书\par}
+
+  \vspace{2.15cm}
+  {\large 第\,\groupNumber\,组\par}
+  \vspace{.65cm}
+  \renewcommand{\arraystretch}{1.78}
+  \begin{tabular}{@{}c@{}c@{}}
+    \toprule
+    \makebox[4.8cm]{\bfseries 姓\quad 名} &
+    \makebox[5.4cm]{\bfseries 学\quad 号} \\
+    \midrule
+    赵博文    & \studentID{\idZhao} \\
+    王\quad 旋 & \studentID{\idWang} \\
+    李志远    & \studentID{\idLi} \\
+    周一凡    & \studentID{\idZhou} \\
+    肖嘉仪    & \studentID{\idXiao} \\
+    陈晓艳    & \studentID{\idChen} \\
+    \bottomrule
+  \end{tabular}\par
+  \vfill
+  {\large 2026 年 12 月 25 日\par}
+  \vspace*{1.4cm}
+\end{titlepage}

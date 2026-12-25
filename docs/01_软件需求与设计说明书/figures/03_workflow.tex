@@ -1,0 +1,66 @@
+% !TeX root = ../main.tex
+% 横向为接口方向，纵向分原梁与批量计算。所有线条、图标和文字均为矢量。
+\begingroup
+\definecolor{beamInk}{HTML}{1E2B30}
+\definecolor{beamBlue}{HTML}{BACAD7}
+\definecolor{beamTeal}{HTML}{146579}
+\definecolor{beamGray}{HTML}{C5CED2}
+\definecolor{beamIvory}{HTML}{EFECE6}
+\definecolor{beamLeaf}{HTML}{E9F4E4}
+\definecolor{beamSage}{HTML}{B4C4B1}
+\definecolor{beamFog}{HTML}{EBEEF0}
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[x=1mm,y=-1mm,draw=beamInk,text=beamInk,
+  every node/.style={font=\small,align=center,inner sep=0pt},
+  head/.style={font=\small\bfseries},
+  box/.style={line width=.6pt},edge/.style={line width=.8pt,-{Latex[length=2.4mm,width=1.7mm]}},
+  sub/.style={font=\footnotesize},hint/.style={font=\footnotesize,text=beamTeal}]
+  \node[head] at (25,3) {参数与几何};
+  \node[head] at (79,3) {求解与选型};
+  \node[head] at (135,3) {结果与复核};
+
+  \draw[box,fill=beamBlue] (4,10) rectangle (46,52);
+  \node[head] at (25,15) {共享设计条件};
+  \draw[fill=white,thin] (7,20) rectangle (43,32);
+  \node[sub] at (25,26) {原梁跨度、宽高\\材料与挠度限值};
+  \draw[fill=beamIvory,thin] (7,36) rectangle (43,48);
+  \node[sub] at (25,42) {工况列表\\总力、位置与堆型};
+  \draw[box,fill=beamIvory] (4,57) rectangle (46,77);
+  \node[head] at (25,62.5) {候选截面};
+  \node[sub] at (25,71) {逐项输入宽、高\\沿用原梁跨度与材料};
+
+  \draw[box,fill=beamGray] (56,10) rectangle (102,33);
+  \node[head] at (79,15.5) {原梁求解};
+  \node[sub] at (79,25) {核对模型与输入尺寸\\逐工况调用 OpenRadioss};
+  \draw[box,fill=beamLeaf] (56,41) rectangle (102,65);
+  \node[head] at (79,46.5) {批量选型};
+  \node[sub] at (79,56.5) {原梁与候选逐工况求解\\先判合格，再按面积排序};
+
+  \draw[box,fill=beamFog] (112,10) rectangle (158,33);
+  \node[head] at (135,15.5) {原梁三维云图};
+  \draw[thin,fill=white] (115,23) -- (117,26) -- (113,26) -- cycle
+                        (130,23) -- (132,26) -- (128,26) -- cycle;
+  \draw[thin] (115,23) -- (130,23);
+  \draw[beamTeal,line width=.9pt] (115,23) .. controls (120,29) and (125,29) .. (130,23);
+  \draw[edge] (122.5,19) -- (122.5,22.6);
+  \node[sub] at (145,25) {应力、挠度\\峰值位置};
+  \draw[box,fill=beamSage] (112,41) rectangle (158,65);
+  \node[head] at (135,46.5) {方案对比};
+  \node[sub] at (135,56.5) {最不利工况与裕量\\沿梁曲线、推荐梁建模};
+
+  \draw[box,fill=beamFog,dash pattern=on 3pt off 2pt] (56,73) rectangle (158,90);
+  \node[head] at (78,81.5) {报告导出};
+  \draw[thin] (97,76) -- (97,87);
+  \node[sub] at (127.5,81.5) {解析计算或求解器重算\\标注数据来源，输出 HTML 与 CSV};
+
+  \draw[edge] (46,21.5) -- (56,21.5);
+  \draw[edge] (46,45.5) -- (56,45.5);
+  \draw[edge] (46,61) -- (56,61);
+  \draw[edge] (102,21.5) -- (112,21.5);
+  \draw[edge] (102,53) -- (112,53);
+  \draw[edge] (79,65) -- (79,73);
+  \node[sub,anchor=west] at (82,69) {本批推荐计算完成};
+  \draw[edge,beamTeal,densely dashed] (107,90) -- (107,97) -- (0,97) -- (0,30) -- (4,30);
+  \node[hint,fill=white,inner xsep=2mm] at (53,97) {参数或工况改变后，原梁与选型结果均须重算};
+\end{tikzpicture}}%
+\endgroup

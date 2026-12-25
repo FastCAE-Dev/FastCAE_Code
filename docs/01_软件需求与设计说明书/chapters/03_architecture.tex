@@ -1,119 +1,106 @@
-\begingroup
-\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
-\setlength{\intextsep}{10pt plus 2pt minus 2pt}
-\setlength{\floatsep}{10pt plus 2pt minus 2pt}
-
-% 本章固定为第三章（前两章：引言、需求分析）
-\setcounter{section}{2}
-
+% !TeX root = ../main.tex
+\clearpage
 \section{软件总体架构与接口设计}
+\label{sec:architecture}
 
-本章从程序内部结构出发，说明横梁设计与选型模块的分层划分、模块依赖关系、输入输出定义以及数据传递方式。
+\subsection{系统分层与职责}
 
-\subsection{软件总体架构设计}
+系统由 FastCAE 平台、横梁应用和外部求解器三部分组成。图~\ref{fig:workflow} 按数据流组织六个页面。上支路回答“原梁在当前工况下如何变形”，下支路回答“哪些尺寸在全部工况下可用”。两者读取相同的设计条件，分别管理计算结果。
 
-本系统以 FastCAE 为平台二次开发，分为平台层、应用层与求解层：平台层复用 FastCAE 内核，负责应用生命周期、几何数据管理与三维渲染；应用层为本项目新增的横梁设计模块，以插件形式挂接在 APPGeomOCC 下，内含界面与业务逻辑两部分；求解层为独立的 OpenRadioss 进程，由应用层以子进程方式调用，二者只通过输入输出文件交换数据，不存在编译期依赖。各层组成与职责见表~\ref{tab:layer}。
-
-\begin{table}[htbp]
+\begin{figure}[!ht]
   \centering
-  \small
-  \caption{分层结构与职责划分}
-  \label{tab:layer}
-  \begin{tabular}{lll}
-    \toprule
-    层次 & 组成 & 主要职责 \\
-    \midrule
-    平台层 & 内核、接口与组件库 & 应用框架、几何数据、三维渲染 \\
-    界面层 & 侧边栏六个功能页面 & 参数录入、结果呈现、操作触发 \\
-    逻辑层 & 推荐、判定与报告组装 & 校验、判定、推荐、数据汇总 \\
-    求解层 & 求解适配与 OpenRadioss & 有限元求解、节点数据提取 \\
-    \bottomrule
-  \end{tabular}
-\end{table}
-
-界面以侧边栏形式组织为六个页面：参数设置页录入跨度、截面、材料与挠度限值并生成原梁几何；载荷工况页设置载荷值、作用位置与是否对称成对；求解计算页调用求解器并显示云图；尺寸推荐页给出候选截面排序；结果展示页提供各工况曲线与峰值信息；报告导出页完成数据表与带云图报告的导出。六页由侧边栏容器统一承载，页面之间不直接互相调用，只通过共享的输入结构与结果数据通信，业务顺序如图~\ref{fig:workflow} 所示。
-
-\subsection{功能模块之间的依赖关系}
-
-模块之间保持单向依赖：界面层依赖逻辑层，逻辑层依赖求解层，反向不存在调用，故求解器与界面可独立替换和测试。图~\ref{fig:workflow} 的业务顺序即该依赖链上数据的顺序流动，依赖关系见表~\ref{tab:depend}。
-
-\begin{table}[htbp]
-  \centering
-  \small
-  \caption{功能模块依赖关系}
-  \label{tab:depend}
-  \begin{tabular}{lll}
-    \toprule
-    模块 & 依赖对象 & 说明 \\
-    \midrule
-    参数设置 & 几何接口、输入结构体 & 生成或更新原梁三维模型 \\
-    载荷工况 & 输入结构体 & 产生工况并随输入一并传递 \\
-    尺寸推荐 & 解析计算函数 & 候选升序取最小合格高度 \\
-    求解计算 & 求解后端、云图组件 & 逐组求解并绘制云图 \\
-    报告导出 & 分析数据模型、导出器 & 汇总结果并写出文件 \\
-    \bottomrule
-  \end{tabular}
-\end{table}
-
-为避免过期结果被误用，界面层维护任务状态：参数或载荷一经修改即清空已求解结果、使报告退回“未就绪”，并取消正在进行的批量求解。只有输入未变且全部工况求解成功时，结果才允许被推荐、云图与报告模块读取。
-
-\subsection{输入参数与输出结果设计}
-
-输入分设计参数与载荷工况两类，前者确定横梁本身，后者确定外载条件，见表~\ref{tab:input}；长度、力与模量分别以毫米、牛与兆帕为单位，参数须通过非空、可解析与大于零校验后才进入计算。
-
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=0.85\linewidth]{figures/03_workflow.png}
-  \caption{横梁设计软件业务流程图}
+  \input{figures/03_workflow}
+  \caption{横梁设计模块的数据流与求解边界}
   \label{fig:workflow}
 \end{figure}
 
-\begin{table}[htbp]
-  \centering
-  \small
-  \caption{输入参数定义}
+\noindent\textbf{平台层。} \texttt{APPGeomOCC} 提供主窗口、操作器、模型树、几何工厂与三维视图。导入件、参数生成的原梁和推荐梁应能分别选中、显示与隐藏。切换工况只刷新数值与图形，不应改变设计尺寸。
+
+\noindent\textbf{应用层。} 停靠面板负责收集输入、触发任务与刷新页面。业务代码校验单位与几何尺寸，组织截面和工况组合，计算裕量并排序。求解适配器负责生成输入文件、调用进程和解析时程，绘图与报告组件使用整理后的数据。
+
+\noindent\textbf{求解层。} OpenRadioss 在独立进程中计算一维梁模型。应用与求解器通过工作目录内的文件交换数据。进程正常退出、输出完整且通过保载检查后，本次计算才产生有效响应。具体文件和检查条件见第~\ref{sec:beam-technology} 章。
+
+\noindent\textbf{读图说明。} 实线表示本批数据的传递方向，虚线表示输入变化后的重算要求。右上方的云图显示在“求解计算”页，右下方的方案对比与沿梁曲线显示在“结果展示”页。选定方案后，用户可在“尺寸推荐”页创建推荐梁。
+
+\clearpage
+\subsection{模块之间的依赖关系}
+
+原梁求解需要与输入尺寸一致的实体，所得节点数据用于原梁云图。尺寸推荐可独立发起，对原梁与每种候选截面分别计算，无需预建全部实体。原梁列入候选后才参加排名。生成两类报告均须先完成本批推荐计算。
+
+\textbf{页面切换与数据修改。} 用户查看另一工况、调整视角或切换曲线时，设计条件并未改变，页面应从同一批数据中读取对应结果。更改载荷位置、梁高或候选表时，受影响的页面不同。表~\ref{tab:beam-state} 给出了每种操作后允许继续使用的数据及恢复条件。
+
+\begin{table}[!ht]
+  \centering\small
+  \caption{用户操作对各模块结果有效性的影响}
+  \label{tab:beam-state}
+  \renewcommand{\arraystretch}{1.32}
+  \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}p{3.45cm}p{3.35cm}p{4.05cm}p{3.65cm}@{}}
+    \toprule
+    操作或事件 & 原梁校核与云图 & 选型、比较与报告 & 恢复条件 \\
+    \midrule
+    \raggedright 改变跨度或原梁宽高 & \raggedright 原实体尺寸待核对，旧结果失效。 & \raggedright 已算截面与原梁的对照关系失效。 & \raggedright 核对工况位置，更新原梁，按需重算。\tabularnewline
+    \raggedright 修改材料、挠度限值或任一工况 & \raggedright 旧工况结果停用，几何尺寸可保留。 & \raggedright 旧排名和原报告入口停用。 & \raggedright 校验新参数并重新提交所需任务。\tabularnewline
+    \raggedright 仅增删或修改候选截面 & \raggedright 已完成的原梁校核仍有效。 & \raggedright 清除选型结果，暂停本批导出。 & \raggedright 重新计算推荐尺寸。\tabularnewline
+    \raggedright 切换已计算的工况、曲线或云图 & \raggedright 从已有节点序列更新显示。 & \raggedright 保留排名，显示所选对象的明细。 & \raggedright 直接查看，无需重新求解。\tabularnewline
+    \raggedright 某个候选的某一工况求解失败 & \raggedright 不影响单独完成的原梁校核。 & \raggedright 不发布本批推荐，提示出错的截面和工况。 & \raggedright 排除输入或运行环境问题后重算。\tabularnewline
+    \raggedright 全部候选均超限 & \raggedright 保留有效的原梁分析。 & \raggedright 可查超限明细，无推荐梁可生成。 & \raggedright 补充可用规格后重新选型。\tabularnewline
+    \bottomrule
+  \end{tabular*}
+\end{table}
+
+\textbf{一次任务如何对应多条记录。} 以第一章算例为例，原梁也在四个候选之中。原梁与候选可以共用相同宽高、相同工况的计算结果，但对照栏仍要保留原梁身份。两个工况的总力同为 $1500$\,N，加载位置和堆型不同，必须分别存储。若只按总力合并，可能漏掉控制选型的跨中单堆工况。
+
+\textbf{怎样处理后台返回的旧结果。} 假设用户在第一个工况结束后修改了第二个工况的位置。即使第一个工况的数值仍可参考，也不能把旧任务的首行与新任务的其余行拼成一份结果。界面应停用整批结论，待新任务全部完成后一次更新表格、曲线与导出状态。
+
+\clearpage
+\begingroup
+\linespread{1.10}\selectfont
+\setlength{\intextsep}{7pt}
+\subsection{输入参数与输出结果设计}
+
+每次任务固定一份输入。表~\ref{tab:input} 沿用第一章的原梁，并列出两组不同宽高的候选截面。尺寸、总力、弹性模量及限值须为有限正数，位置从左支座量起。提交计算至少需一个工况，批量选型还需至少一个候选截面。
+
+\begin{table}[!ht]
+  \centering\small
+  \caption{横梁分析的输入项、约束与示例}
   \label{tab:input}
-  \begin{tabular}{lllll}
+  \renewcommand{\arraystretch}{1.10}
+  \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lp{7.6cm}l@{}}
     \toprule
-    参数 & 符号 & 单位 & 取值要求 & 默认值 \\
+    输入项 & 约束与含义 & 示例 \\
     \midrule
-    跨度 & $L$ & mm & 大于零 & 1200 \\
-    截面宽度 & $b$ & mm & 大于零 & 30 \\
-    截面高度 & $h$ & mm & 大于零 & 50 \\
-    弹性模量 & $E$ & MPa & 大于零 & 200000 \\
-    允许下弯量 & $[\delta]$ & mm & 大于零 & 0.6 \\
-    载荷值与位置 & $P,\,x$ & N, mm & $0<x<L$ & 1500, 600 \\
+    跨度与原截面 & $L$ 沿梁轴，$b$ 沿宽度，$h$ 沿高度，单位为 mm。 & $1200,\ 30,\ 50$ \\
+    材料与限值 & $E$ 用 MPa 表示，挠度限值 $w_{\rm lim}$ 用 mm 表示。 & $200000,\ 0.600$ \\
+    单堆工况 & 输入总力 $P$（N）与位置 $x$（mm），$0<x<L$。 & $1500,\ 600$ \\
+    对称双堆 & $0<x\le L/2$，两处各分担 $P/2$。跨中重合时仅施加一次总力。 & $1500,\ 300$ \\
+    候选截面 & 每项为宽、高二元组，单位为 mm。候选间可同时改变宽和高。 & $(35,55),\ (30,60)$ \\
     \bottomrule
-  \end{tabular}
+  \end{tabular*}
 \end{table}
 
-输出分三类：单组响应由求解器返回，含最大挠度、峰值位置与各节点挠度及应力序列，用于判定超限并绘制云图；推荐结论按高度升序取第一个满足限值者；导出文件包括 CSV 数据表与内嵌云图的 HTML 报告，二者由同一份分析数据模型生成并标注数据来源。
+每个截面保留各工况的峰值挠度、峰值位置、跨中挠度和合格判定。有限元结果另含节点坐标、竖向挠度和下缘弯曲应力。界面按最不利工况给出裕量，报告须能按截面宽高、工况序号、总力、位置、堆型及数据来源逐项追溯。显示时可舍入，判定使用原始精度。
 
-\subsection{模块接口与数据传递设计}
+\subsection{主要接口与结果有效性}
 
-模块之间不直接访问彼此的界面控件，而以结构体作为唯一数据契约：参数设置页把控件内容校验后写入输入结构体，载荷页把工况追加到同一结构体，求解页读取该结构体逐组调用后端并得到结果序列，推荐、展示与导出模块只读使用、不再修改。核心数据传递链路见表~\ref{tab:interface}。
-
-\begin{table}[htbp]
-  \centering
-  \small
-  \caption{关键接口与数据传递}
+\begin{table}[!ht]
+  \centering\small
+  \caption{横梁应用内部接口及数据传递方向}
   \label{tab:interface}
-  \begin{tabular}{lll}
+  \renewcommand{\arraystretch}{1.10}
+  \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lp{5.0cm}p{6.4cm}@{}}
     \toprule
-    生产者 & 数据内容 & 消费者 \\
+    传递方向 & 接口或结构 & 传递内容与使用条件 \\
     \midrule
-    参数设置页 & 跨度、截面、材料、限值 & 推荐、求解、几何生成 \\
-    载荷工况页 & 工况列表（载荷、位置） & 求解模块、报告模块 \\
-    求解模块 & 峰值挠度、位置、节点序列 & 展示、推荐、云图与报告 \\
-    解析模块 & 各候选截面解析响应 & 推荐、报告（求解失败时降级） \\
-    报告模块 & 分析数据模型 & 数据表导出器、报告导出器 \\
+    页面到任务 & \texttt{Beam::Input}、\texttt{Section}、\newline\texttt{LoadCase} & 原梁、材料、限值、工况与候选。求解前统一单位并校验。\\
+    任务到求解器 & \texttt{BeamSolver::solveOne} & 每次传入一个截面和一个工况，返回节点序列及峰值，失败则给出原因。\\
+    求解到选型 & \texttt{Beam::Response}、\texttt{Check} & 按工况汇总响应，保留最不利工况索引和该截面是否合格。\\
+    选型到展示 & \texttt{Beam::Result}、\texttt{best()} & 保留原梁对照与候选排序。无合格项时不返回推荐截面。\\
+    分析到报告 & \texttt{BeamAnalysisData}、\newline\texttt{beamWriteCsvReport} & 汇总解析或重算数据，生成 HTML 与 CSV，按行注明来源。\\
     \bottomrule
-  \end{tabular}
+  \end{tabular*}
 \end{table}
 
-求解调用采用“主线程调度、工作线程计算”的方式：界面线程组装任务队列并逐个提交，求解器以子进程方式依次运行建模、求解与结果转换，再拷贝回主线程，故界面不阻塞，可实时刷新进度与响应取消，中途修改参数时未完成的组以解析结果补充并标注来源。求解失败仅转为界面提示而不破坏已有结果，分析与导出均只读访问结果数据，故界面显示、判定结论与导出文件始终一致。
+\textbf{报告行的对应关系。} 同一批次按截面宽度、高度与工况序号定位记录，保留原梁或候选的角色。相同总力不代表相同工况，相同高度也不能唯一确定截面。导出前应检查每个截面能否找到全部工况，核对实际加载位置与挠度峰值位置。
 
-\endgroup
-
-
-
+\textbf{部分重算失败的处理。} 求解器报告重算时，若仅部分工况失败，可用解析值补齐并逐项标明，报告须说明混合来源。全部失败或输入已改变时应停止本次求解器报告导出。补齐值不得回写选型结果，也不能充作有限元验证证据。
+\par\endgroup
